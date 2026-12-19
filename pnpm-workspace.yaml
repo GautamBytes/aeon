@@ -2,3 +2,5 @@ packages:
   - "packages/*"
   - "apps/*"
   - "circuits"
+
+strictDepBuilds: false

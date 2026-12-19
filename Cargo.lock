@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "aeon-groth16-verifier"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "serde",
+ "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "aeon-p30-spike"
 version = "0.1.0"
 dependencies = [

@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "contracts/p30-spike",
+    "contracts/groth16-verifier",
 ]
 
 [workspace.dependencies]
