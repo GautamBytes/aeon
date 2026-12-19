@@ -1,0 +1,14 @@
+{
+  "name": "aeon-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AEON — Post-Quantum Living Trust & ZK-Sealed Digital Estate Vault on Stellar Protocol 30 (Bell)",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "contracts:test": "cargo test --workspace",
+    "contracts:build": "stellar contract build"
+  }
+}

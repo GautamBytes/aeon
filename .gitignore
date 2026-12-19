@@ -1,0 +1,25 @@
+# Dependencies & builds
+node_modules/
+target/
+.next/
+dist/
+build/
+out/
+
+# Local secrets & env
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Circuit build intermediates (keep finalized artifacts tracked explicitly where needed)
+circuits/build/*.r1cs
+circuits/build/*.sym
+circuits/build/pot*.ptau
+
+# OS / IDE
+.DS_Store
+*.log
+.stellar/
+test_snapshots/
