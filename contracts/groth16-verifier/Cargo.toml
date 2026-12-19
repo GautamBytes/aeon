@@ -7,6 +7,10 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = ["contract"]
+contract = []
+
 [dependencies]
 soroban-sdk = { workspace = true }
 

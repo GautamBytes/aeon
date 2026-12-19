@@ -1,0 +1,454 @@
+extern crate std;
+
+use super::*;
+use aeon_groth16_verifier::{Groth16Proof, VerificationKey};
+use ml_dsa::{MlDsa65, SigningKey};
+use p256::ecdsa::{signature::hazmat::PrehashSigner, Signature as P256Sig, SigningKey as P256Sk};
+use serde::Deserialize;
+use soroban_sdk::{
+    crypto::bn254::{Bn254G1Affine, Bn254G2Affine},
+    testutils::{Address as _, Ledger as _},
+    token, BytesN, Env, Vec,
+};
+use std::string::String as StdString;
+use std::vec::Vec as StdVec;
+
+#[derive(Deserialize)]
+struct JsonVk {
+    alpha_g1: StdString,
+    beta_g2: StdString,
+    gamma_g2: StdString,
+    delta_g2: StdString,
+    ic: StdVec<StdString>,
+}
+
+#[derive(Deserialize)]
+struct JsonProof {
+    a: StdString,
+    b: StdString,
+    c: StdString,
+}
+
+#[derive(Deserialize)]
+struct JsonHeir {
+    #[allow(dead_code)]
+    label: StdString,
+    #[serde(rename = "seedByte")]
+    seed_byte: u8,
+    #[serde(rename = "pkHex")]
+    pk_hex: StdString,
+    #[serde(rename = "shareBps")]
+    share_bps: u32,
+    #[serde(rename = "nullifierHex")]
+    nullifier_hex: StdString,
+    proof: JsonProof,
+}
+
+#[derive(Deserialize)]
+struct E2eFixture {
+    #[serde(rename = "merkleRootHex")]
+    merkle_root_hex: StdString,
+    vk: JsonVk,
+    heirs: StdVec<JsonHeir>,
+}
+
+fn decode_g1(env: &Env, hex_str: &str) -> Bn254G1Affine {
+    let arr: [u8; 64] = hex::decode(hex_str).unwrap().try_into().unwrap();
+    Bn254G1Affine::from_bytes(BytesN::from_array(env, &arr))
+}
+
+fn decode_g2(env: &Env, hex_str: &str) -> Bn254G2Affine {
+    let arr: [u8; 128] = hex::decode(hex_str).unwrap().try_into().unwrap();
+    Bn254G2Affine::from_bytes(BytesN::from_array(env, &arr))
+}
+
+fn decode_32(env: &Env, hex_str: &str) -> BytesN<32> {
+    let arr: [u8; 32] = hex::decode(hex_str).unwrap().try_into().unwrap();
+    BytesN::from_array(env, &arr)
+}
+
+fn load_fixture(env: &Env) -> (E2eFixture, VerificationKey, BytesN<32>) {
+    const RAW: &str = include_str!("../../../circuits/artifacts/e2e_3heirs_vector.json");
+    let fx: E2eFixture = serde_json::from_str(RAW).expect("valid e2e_3heirs_vector.json");
+    let mut ic = Vec::new(env);
+    for item in &fx.vk.ic {
+        ic.push_back(decode_g1(env, item));
+    }
+    let vk = VerificationKey {
+        alpha_g1: decode_g1(env, &fx.vk.alpha_g1),
+        beta_g2: decode_g2(env, &fx.vk.beta_g2),
+        gamma_g2: decode_g2(env, &fx.vk.gamma_g2),
+        delta_g2: decode_g2(env, &fx.vk.delta_g2),
+        ic,
+    };
+    let root = decode_32(env, &fx.merkle_root_hex);
+    (fx, vk, root)
+}
+
+fn heir_proof(env: &Env, h: &JsonHeir) -> Groth16Proof {
+    Groth16Proof {
+        a: decode_g1(env, &h.proof.a),
+        b: decode_g2(env, &h.proof.b),
+        c: decode_g1(env, &h.proof.c),
+    }
+}
+
+/// Derives the heir's ML-DSA-65 keypair in Rust and asserts bit-for-bit parity with JS @noble/post-quantum!
+fn heir_sign_claim(
+    env: &Env,
+    client: &AeonVaultClient,
+    h: &JsonHeir,
+    recipient: &Address,
+    nullifier: &BytesN<32>,
+    share_bps: u32,
+) -> (BytesN<1952>, BytesN<3309>) {
+    let seed = [h.seed_byte; 32].into();
+    let sk = SigningKey::<MlDsa65>::from_seed(&seed);
+    let rust_pk: [u8; 1952] = sk.as_ref().encode().as_slice().try_into().unwrap();
+    let js_pk = hex::decode(&h.pk_hex).unwrap();
+    assert_eq!(
+        rust_pk.as_slice(),
+        js_pk.as_slice(),
+        "FIPS-204 ML-DSA-65 pubkey mismatch between Rust ml-dsa and JS @noble/post-quantum!"
+    );
+
+    let msg_bytes = client.claim_message(recipient, nullifier, &share_bps);
+    let mut msg_buf = std::vec![0u8; msg_bytes.len() as usize];
+    msg_bytes.copy_into_slice(&mut msg_buf);
+
+    let sig = sk
+        .expanded_key()
+        .sign_deterministic(&msg_buf, ML_DSA_CLAIM_CONTEXT)
+        .expect("ml-dsa-65 sign");
+    let sig_arr: [u8; 3309] = sig.encode().as_slice().try_into().unwrap();
+
+    (
+        BytesN::from_array(env, &rust_pk),
+        BytesN::from_array(env, &sig_arr),
+    )
+}
+
+fn setup_vault(
+    env: &Env,
+    inactivity_secs: u64,
+    passkey_pk: Option<BytesN<65>>,
+) -> (
+    AeonVaultClient<'_>,
+    Address,
+    Address,
+    token::Client<'_>,
+    token::StellarAssetClient<'_>,
+    E2eFixture,
+    BytesN<32>,
+) {
+    env.mock_all_auths();
+    env.ledger().with_mut(|l| {
+        l.timestamp = 1_800_000_000;
+        l.sequence_number = 100;
+    });
+
+    let owner = Address::generate(env);
+    let token_admin = Address::generate(env);
+    let sac = env.register_stellar_asset_contract_v2(token_admin);
+    let token_id = sac.address();
+    let token_client = token::Client::new(env, &token_id);
+    let sac_admin = token::StellarAssetClient::new(env, &token_id);
+
+    let (fx, vk, root) = load_fixture(env);
+    let vault_id = env.register(
+        AeonVault,
+        (
+            owner.clone(),
+            token_id.clone(),
+            inactivity_secs,
+            vk,
+            passkey_pk,
+            None::<Address>,
+        ),
+    );
+    let client = AeonVaultClient::new(env, &vault_id);
+
+    (client, vault_id, owner, token_client, sac_admin, fx, root)
+}
+
+#[test]
+fn test_full_3_heir_lifecycle_exact_split_and_zero_dust() {
+    let env = Env::default();
+    let (client, vault_id, owner, token_client, sac_admin, fx, root) =
+        setup_vault(&env, 60, None);
+
+    assert_eq!(client.version(), 1);
+
+    // Fund owner and deposit 10,000,001 stroops (non-divisible by 10,000 to verify dust sweep!)
+    sac_admin.mint(&owner, &10_000_001);
+    let bal = client.deposit(&owner, &10_000_001);
+    assert_eq!(bal, 10_000_001);
+
+    // Seal ONLY the 32-byte hidden beneficiary Merkle root
+    client.seal_beneficiaries(&root);
+    let cfg = client.get_config();
+    assert!(cfg.root_sealed);
+    assert_eq!(cfg.beneficiary_root, root);
+
+    // Advance 30s -> owner sends heartbeat -> advance 40s (still active because 40 < 60!)
+    env.ledger().with_mut(|l| l.timestamp += 30);
+    client.heartbeat();
+    env.ledger().with_mut(|l| l.timestamp += 40);
+    assert!(!client.is_unlocked_by_time());
+    assert_eq!(client.seconds_until_unlock(), 20);
+
+    // Advance 20s more -> now 60s since last heartbeat -> estate claimable!
+    env.ledger().with_mut(|l| l.timestamp += 20);
+    assert!(client.is_unlocked_by_time());
+    assert_eq!(client.seconds_until_unlock(), 0);
+
+    // Heir #1: Alice (60% = 6,000,000)
+    let alice = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, h1.share_bps);
+    let p1 = heir_proof(&env, h1);
+
+    env.cost_estimate().budget().reset_default();
+    let payout1 = client.claim_estate(&alice, &h1.share_bps, &n1, &pk1, &sig1, &p1);
+    let cpu = env.cost_estimate().budget().cpu_instruction_cost();
+    let mem = env.cost_estimate().budget().memory_bytes_cost();
+    std::println!(
+        "Full AeonVault claim_estate (BN254 Groth16 + ML-DSA-65 + transfer) -> CPU: {cpu}, Mem: {mem} bytes"
+    );
+    assert_eq!(payout1, 6_000_000);
+    assert_eq!(token_client.balance(&alice), 6_000_000);
+    assert!(client.is_nullifier_spent(&n1));
+
+    // Heir #2: Bob (25% = 2,500,000 — proves snapshot balance prevents proportional decay!)
+    let bob = Address::generate(&env);
+    let h2 = &fx.heirs[1];
+    let n2 = decode_32(&env, &h2.nullifier_hex);
+    let (pk2, sig2) = heir_sign_claim(&env, &client, h2, &bob, &n2, h2.share_bps);
+    let p2 = heir_proof(&env, h2);
+    let payout2 = client.claim_estate(&bob, &h2.share_bps, &n2, &pk2, &sig2, &p2);
+    assert_eq!(payout2, 2_500_000);
+    assert_eq!(token_client.balance(&bob), 2_500_000);
+
+    // Heir #3: Carol (15% = 1,500,000 + 1 stroop rounding dust = 1,500,001 -> vault empty!)
+    let carol = Address::generate(&env);
+    let h3 = &fx.heirs[2];
+    let n3 = decode_32(&env, &h3.nullifier_hex);
+    let (pk3, sig3) = heir_sign_claim(&env, &client, h3, &carol, &n3, h3.share_bps);
+    let p3 = heir_proof(&env, h3);
+    let payout3 = client.claim_estate(&carol, &h3.share_bps, &n3, &pk3, &sig3, &p3);
+    assert_eq!(payout3, 1_500_001);
+    assert_eq!(token_client.balance(&carol), 1_500_001);
+    assert_eq!(token_client.balance(&vault_id), 0);
+
+    let final_cfg = client.get_config();
+    assert!(final_cfg.estate_unlocked);
+    assert_eq!(final_cfg.claimed_bps, 10_000);
+
+    // Owner cannot withdraw or heartbeat once estate is unlocked
+    assert_eq!(
+        client.try_heartbeat(),
+        Err(Ok(VaultError::EstateAlreadyUnlocked))
+    );
+    assert_eq!(
+        client.try_withdraw(&owner, &1),
+        Err(Ok(VaultError::EstateAlreadyUnlocked))
+    );
+}
+
+#[test]
+fn test_secp256r1_passkey_heartbeat_and_replay_rejection() {
+    let env = Env::default();
+
+    // Generate deterministic P-256 passkey keypair (SEC-1 uncompressed 65-byte pubkey)
+    let p256_sk = P256Sk::from_bytes((&[0x77u8; 32]).into()).unwrap();
+    let p256_vk = p256_sk.verifying_key();
+    let encoded_point = p256_vk.to_encoded_point(false);
+    let pk_arr: [u8; 65] = encoded_point.as_bytes().try_into().unwrap();
+    let pk_bytes = BytesN::from_array(&env, &pk_arr);
+
+    let (client, _, _, _, _, _, _) = setup_vault(&env, 60, Some(pk_bytes));
+
+    // Advance 45 seconds and sign heartbeat_digest with secp256r1 passkey
+    env.ledger().with_mut(|l| l.timestamp += 45);
+    let digest = client.heartbeat_digest();
+    let sig: P256Sig = p256_sk.sign_prehash(&digest.to_array()).unwrap();
+    // Normalize to low-S as required by Soroban secp256r1_verify
+    let sig_low_s = sig.normalize_s().unwrap_or(sig);
+    let sig_raw = sig_low_s.to_bytes();
+    let sig_arr: [u8; 64] = sig_raw[..].try_into().unwrap();
+    let sig_bytes = BytesN::from_array(&env, &sig_arr);
+
+    let ts = client.heartbeat_passkey(&sig_bytes);
+    assert_eq!(ts, 1_800_000_045);
+    assert_eq!(client.get_config().heartbeat_nonce, 1);
+
+    // Replaying the exact same passkey signature must fail because nonce incremented!
+    assert!(client.try_heartbeat_passkey(&sig_bytes).is_err());
+}
+
+#[test]
+fn test_attack_premature_claim_rejected() {
+    let env = Env::default();
+    let (client, _, owner, _, sac_admin, fx, root) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &1_000_000);
+    client.deposit(&owner, &1_000_000);
+    client.seal_beneficiaries(&root);
+
+    // 59 seconds elapsed (< 60s inactivity TTL)
+    env.ledger().with_mut(|l| l.timestamp += 59);
+    let alice = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, h1.share_bps);
+    let p1 = heir_proof(&env, h1);
+
+    assert_eq!(
+        client.try_claim_estate(&alice, &h1.share_bps, &n1, &pk1, &sig1, &p1),
+        Err(Ok(VaultError::VaultStillActive))
+    );
+}
+
+#[test]
+fn test_attack_double_claim_nullifier_replay_rejected() {
+    let env = Env::default();
+    let (client, _, owner, _, sac_admin, fx, root) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &1_000_000);
+    client.deposit(&owner, &1_000_000);
+    client.seal_beneficiaries(&root);
+
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let alice = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, h1.share_bps);
+    let p1 = heir_proof(&env, h1);
+
+    assert_eq!(
+        client.claim_estate(&alice, &h1.share_bps, &n1, &pk1, &sig1, &p1),
+        600_000
+    );
+    // Second claim attempt with same nullifier MUST fail!
+    assert_eq!(
+        client.try_claim_estate(&alice, &h1.share_bps, &n1, &pk1, &sig1, &p1),
+        Err(Ok(VaultError::NullifierAlreadySpent))
+    );
+}
+
+#[test]
+#[should_panic]
+fn test_attack_frontrun_recipient_substitution_traps() {
+    let env = Env::default();
+    let (client, _, owner, _, sac_admin, fx, root) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &1_000_000);
+    client.deposit(&owner, &1_000_000);
+    client.seal_beneficiaries(&root);
+
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let alice = Address::generate(&env);
+    let attacker = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    // Alice signed for `alice`, attacker intercepts and submits `attacker` as recipient
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, h1.share_bps);
+    let p1 = heir_proof(&env, h1);
+
+    client.claim_estate(&attacker, &h1.share_bps, &n1, &pk1, &sig1, &p1);
+}
+
+#[test]
+fn test_attack_forged_share_bps_rejected_by_groth16() {
+    let env = Env::default();
+    let (client, _, owner, _, sac_admin, fx, root) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &1_000_000);
+    client.deposit(&owner, &1_000_000);
+    client.seal_beneficiaries(&root);
+
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let alice = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    // Alice tries claiming 9000 bps instead of her committed 6000 bps
+    let forged_bps = 9000u32;
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, forged_bps);
+    let p1 = heir_proof(&env, h1);
+
+    assert_eq!(
+        client.try_claim_estate(&alice, &forged_bps, &n1, &pk1, &sig1, &p1),
+        Err(Ok(VaultError::InvalidZkProof))
+    );
+}
+
+#[test]
+#[should_panic]
+fn test_attack_flipped_ml_dsa_sig_bit_traps() {
+    let env = Env::default();
+    let (client, _, owner, _, sac_admin, fx, root) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &1_000_000);
+    client.deposit(&owner, &1_000_000);
+    client.seal_beneficiaries(&root);
+
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let alice = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, h1.share_bps);
+    let mut bad_sig = sig1.to_array();
+    bad_sig[500] ^= 0x01;
+    let p1 = heir_proof(&env, h1);
+
+    client.claim_estate(
+        &alice,
+        &h1.share_bps,
+        &n1,
+        &pk1,
+        &BytesN::from_array(&env, &bad_sig),
+        &p1,
+    );
+}
+
+#[test]
+fn test_attack_wrong_ml_dsa_key_rejected_by_groth16() {
+    let env = Env::default();
+    let (client, _, owner, _, sac_admin, fx, root) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &1_000_000);
+    client.deposit(&owner, &1_000_000);
+    client.seal_beneficiaries(&root);
+
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let bob = Address::generate(&env);
+    let alice_heir = &fx.heirs[0];
+    let bob_heir = &fx.heirs[1];
+    let n1 = decode_32(&env, &alice_heir.nullifier_hex);
+    // Bob signs with Bob's real ML-DSA-65 key but tries to reuse Alice's Groth16 proof & 60% share
+    let (bob_pk, bob_sig) =
+        heir_sign_claim(&env, &client, bob_heir, &bob, &n1, alice_heir.share_bps);
+    let alice_proof = heir_proof(&env, alice_heir);
+
+    assert_eq!(
+        client.try_claim_estate(
+            &bob,
+            &alice_heir.share_bps,
+            &n1,
+            &bob_pk,
+            &bob_sig,
+            &alice_proof
+        ),
+        Err(Ok(VaultError::InvalidZkProof))
+    );
+}
+
+#[test]
+fn test_owner_withdraw_while_alive_resets_heartbeat() {
+    let env = Env::default();
+    let (client, _, owner, token_client, sac_admin, _, _) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &500_000);
+    client.deposit(&owner, &500_000);
+
+    env.ledger().with_mut(|l| l.timestamp += 50);
+    let dest = Address::generate(&env);
+    let rem = client.withdraw(&dest, &200_000);
+    assert_eq!(rem, 300_000);
+    assert_eq!(token_client.balance(&dest), 200_000);
+    assert_eq!(client.seconds_until_unlock(), 60);
+}

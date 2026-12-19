@@ -21,6 +21,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "aeon-vault"
+version = "0.1.0"
+dependencies = [
+ "aeon-groth16-verifier",
+ "hex",
+ "ml-dsa",
+ "p256",
+ "serde",
+ "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -96,9 +96,11 @@ pub fn verify_groth16(
     Ok(bn254.pairing_check(vp1, vp2))
 }
 
+#[cfg(feature = "contract")]
 #[contract]
 pub struct Groth16Verifier;
 
+#[cfg(feature = "contract")]
 #[contractimpl]
 impl Groth16Verifier {
     pub fn verify(
