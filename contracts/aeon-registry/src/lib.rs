@@ -46,6 +46,7 @@ pub enum RegistryError {
     UpgradeVetoed = 3,
     TimelockNotElapsed = 4,
     NoRollbackTarget = 5,
+    TrackAlreadyExists = 6,
 }
 
 #[contractevent]
@@ -114,10 +115,19 @@ impl AeonRegistry {
             .unwrap_or(0)
     }
 
-    /// Registers a release track (e.g., "aeon-vault-stable", "aeon-vault-canary") pointing to initial Wasm.
-    pub fn register_track(env: Env, tag: String, initial_wasm_hash: BytesN<32>) {
+    /// Registers a new release track (e.g., "aeon-vault-stable", "aeon-vault-canary") pointing to initial Wasm.
+    /// Existing tracks cannot be overwritten here; they must go through timelocked `propose_upgrade` -> `execute_upgrade`.
+    pub fn register_track(
+        env: Env,
+        tag: String,
+        initial_wasm_hash: BytesN<32>,
+    ) -> Result<(), RegistryError> {
         let cfg = load_cfg(&env);
         cfg.admin.require_auth();
+
+        if env.executable_refs().has(&tag) {
+            return Err(RegistryError::TrackAlreadyExists);
+        }
 
         env.executable_refs().set(&tag, &initial_wasm_hash);
         env.executable_refs()
@@ -125,6 +135,7 @@ impl AeonRegistry {
         env.storage()
             .instance()
             .extend_ttl(INSTANCE_TTL_THRESHOLD, INSTANCE_TTL_EXTEND);
+        Ok(())
     }
 
     /// Returns the currently active Wasm hash for a CAP-85 track tag.

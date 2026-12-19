@@ -67,6 +67,7 @@ pub enum VaultError {
     PasskeyNotConfigured = 12,
     InsufficientVaultBalance = 13,
     YieldAdapterNotConfigured = 14,
+    YieldPositionActive = 15,
 }
 
 #[contractevent]
@@ -414,12 +415,19 @@ impl AeonVault {
     }
 
     /// Configures a Blend v2.1-compatible yield adapter for idle estate USDC.
+    /// Rejects detaching or swapping while funds remain deployed in the active yield pool.
     pub fn set_yield_adapter(env: Env, adapter: Option<Address>) -> Result<(), VaultError> {
         let mut cfg = load_config(&env);
         if cfg.estate_unlocked {
             return Err(VaultError::EstateAlreadyUnlocked);
         }
         cfg.owner.require_auth();
+        if let Some(ref existing) = cfg.yield_adapter {
+            let self_addr = env.current_contract_address();
+            if BlendPoolClient::new(&env, existing).position_balance(&self_addr) > 0 {
+                return Err(VaultError::YieldPositionActive);
+            }
+        }
         cfg.yield_adapter = adapter;
         save_config(&env, &cfg);
         Ok(())

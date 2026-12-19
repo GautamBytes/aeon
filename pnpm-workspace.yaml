@@ -3,4 +3,8 @@ packages:
   - "apps/*"
   - "circuits"
 
+allowBuilds:
+  blake-hash: set this to true or false
+  esbuild: set this to true or false
+
 strictDepBuilds: false

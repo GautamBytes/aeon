@@ -501,3 +501,100 @@ fn test_blend_yield_compounding_and_auto_unwind_on_heir_claim() {
     assert_eq!(pool.position_balance(&vault_id), 0);
     assert_eq!(token_client.balance(&vault_id), 4_160_000);
 }
+
+#[test]
+fn test_adversarial_unsealed_zero_root_and_invalid_share_bounds() {
+    let env = Env::default();
+    let (client, _, owner, _, sac_admin, fx, root) = setup_vault(&env, 60, None);
+    sac_admin.mint(&owner, &1_000_000);
+
+    // Zero/negative amounts rejected
+    assert_eq!(client.try_deposit(&owner, &0), Err(Ok(VaultError::InvalidAmount)));
+    assert_eq!(client.try_deposit(&owner, &-5), Err(Ok(VaultError::InvalidAmount)));
+    assert_eq!(client.try_withdraw(&owner, &0), Err(Ok(VaultError::InvalidAmount)));
+
+    client.deposit(&owner, &1_000_000);
+
+    // Zero Merkle root rejected
+    assert_eq!(
+        client.try_seal_beneficiaries(&BytesN::from_array(&env, &[0u8; 32])),
+        Err(Ok(VaultError::InvalidMerkleRoot))
+    );
+
+    // Claim before sealing beneficiaries rejected
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let alice = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, h1.share_bps);
+    let p1 = heir_proof(&env, h1);
+    assert_eq!(
+        client.try_claim_estate(&alice, &h1.share_bps, &n1, &pk1, &sig1, &p1),
+        Err(Ok(VaultError::BeneficiariesNotSealed))
+    );
+
+    // Seal root, then check invalid share_bps (0 and 10_001)
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    assert_eq!(
+        client.try_claim_estate(&alice, &0, &n1, &pk1, &sig1, &p1),
+        Err(Ok(VaultError::InvalidShareBps))
+    );
+    assert_eq!(
+        client.try_claim_estate(&alice, &10_001, &n1, &pk1, &sig1, &p1),
+        Err(Ok(VaultError::InvalidShareBps))
+    );
+}
+
+#[test]
+fn test_adversarial_yield_adapter_cannot_detach_with_active_position() {
+    use aeon_yield_adapter::{AeonYieldPool, AeonYieldPoolClient};
+
+    let env = Env::default();
+    let (client, _, owner, token_client, sac_admin, _, _) = setup_vault(&env, 3_600, None);
+
+    let pool_admin = Address::generate(&env);
+    let pool_id = env.register(
+        AeonYieldPool,
+        (pool_admin.clone(), token_client.address.clone(), 500u32),
+    );
+    let pool = AeonYieldPoolClient::new(&env, &pool_id);
+    sac_admin.mint(&pool_admin, &100_000);
+    pool.fund_yield_reserve(&pool_admin, &100_000);
+
+    sac_admin.mint(&owner, &1_000_000);
+    client.deposit(&owner, &1_000_000);
+    client.set_yield_adapter(&Some(pool_id.clone()));
+    client.supply_to_yield(&500_000);
+
+    // Detaching yield adapter while 500,000 stroops are still in pool MUST fail
+    assert_eq!(
+        client.try_set_yield_adapter(&None),
+        Err(Ok(VaultError::YieldPositionActive))
+    );
+
+    // After recalling full position back to vault, detaching and withdrawing succeed
+    client.recall_from_yield(&500_000);
+    client.set_yield_adapter(&None);
+    let dest = Address::generate(&env);
+    let rem = client.withdraw(&dest, &1_000_000);
+    assert_eq!(rem, 0);
+    assert_eq!(token_client.balance(&dest), 1_000_000);
+}
+
+#[test]
+#[should_panic]
+fn test_adversarial_unauthorized_heartbeat_rejected() {
+    let env = Env::default();
+    // Deliberately do NOT call env.mock_all_auths()
+    let owner = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let sac = env.register_stellar_asset_contract_v2(token_admin);
+    let (_, vk, _) = load_fixture(&env);
+    let vault_id = env.register(
+        AeonVault,
+        (owner, sac.address(), 60u64, vk, None::<BytesN<65>>, None::<Address>),
+    );
+    let client = AeonVaultClient::new(&env, &vault_id);
+    client.heartbeat();
+}

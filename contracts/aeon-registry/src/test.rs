@@ -247,3 +247,62 @@ fn test_cap85_governed_fleet_upgrade_cap86_zero_migration_and_rollback() {
     // 5. Permissionless TTL refresh succeeds
     reg.bump_ref_ttl(&tag);
 }
+
+#[test]
+fn test_adversarial_register_track_cannot_bypass_timelock() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let admin = Address::generate(&env);
+    let guardian = Address::generate(&env);
+    let reg_id = env.register(AeonRegistry, (admin, guardian, 3_600u64));
+    let reg = AeonRegistryClient::new(&env, &reg_id);
+
+    let v1_hash = env.deployer().upload_contract_wasm(VAULT_V1_WASM);
+    let v2_hash = env.deployer().upload_contract_wasm(VAULT_V2_WASM);
+    let tag = String::from_str(&env, "aeon-vault-stable");
+    let missing = String::from_str(&env, "nonexistent-track");
+
+    // Register initial track
+    reg.register_track(&tag, &v1_hash);
+
+    // Attempting to overwrite an existing track via register_track MUST fail (cannot bypass timelock!)
+    assert_eq!(
+        reg.try_register_track(&tag, &v2_hash),
+        Err(Ok(RegistryError::TrackAlreadyExists))
+    );
+    assert_eq!(reg.current_wasm(&tag), Some(v1_hash));
+
+    // Missing track checks fail closed
+    assert_eq!(
+        reg.try_propose_upgrade(&missing, &v2_hash),
+        Err(Ok(RegistryError::TrackNotFound))
+    );
+    assert_eq!(
+        reg.try_bump_ref_ttl(&missing),
+        Err(Ok(RegistryError::TrackNotFound))
+    );
+    assert_eq!(
+        reg.try_veto_upgrade(&tag),
+        Err(Ok(RegistryError::NoPendingUpgrade))
+    );
+    assert_eq!(
+        reg.try_rollback(&tag),
+        Err(Ok(RegistryError::NoRollbackTarget))
+    );
+}
+
+#[test]
+#[should_panic]
+fn test_adversarial_unauthorized_register_track_rejected() {
+    let env = Env::default();
+    // Deliberately do NOT mock auths
+    let admin = Address::generate(&env);
+    let guardian = Address::generate(&env);
+    let reg_id = env.register(AeonRegistry, (admin, guardian, 3_600u64));
+    let reg = AeonRegistryClient::new(&env, &reg_id);
+
+    let v1_hash = env.deployer().upload_contract_wasm(VAULT_V1_WASM);
+    let tag = String::from_str(&env, "aeon-vault-stable");
+    reg.register_track(&tag, &v1_hash);
+}

@@ -69,6 +69,7 @@ pub enum VaultError {
     PasskeyNotConfigured = 12,
     InsufficientVaultBalance = 13,
     YieldAdapterNotConfigured = 14,
+    YieldPositionActive = 15,
 }
 
 #[contractevent]
@@ -426,6 +427,12 @@ impl AeonVaultV2 {
             return Err(VaultError::EstateAlreadyUnlocked);
         }
         cfg.owner.require_auth();
+        if let Some(ref existing) = cfg.yield_adapter {
+            let self_addr = env.current_contract_address();
+            if BlendPoolClient::new(&env, existing).position_balance(&self_addr) > 0 {
+                return Err(VaultError::YieldPositionActive);
+            }
+        }
         cfg.yield_adapter = adapter;
         save_config(&env, &cfg);
         Ok(())
