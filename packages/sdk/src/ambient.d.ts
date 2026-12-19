@@ -12,6 +12,9 @@ declare module 'snarkjs' {
       input: Record<string, unknown>,
       wasmFile: string,
       zkeyFile: string,
+      logger?: unknown,
+      wtnsCalcOptions?: Record<string, unknown>,
+      proverOptions?: { singleThread?: boolean },
     ): Promise<{
       proof: {
         pi_a: [string, string, string];

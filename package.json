@@ -13,6 +13,8 @@
     "sdk:test": "pnpm --filter @aeon/sdk typecheck && pnpm --filter @aeon/sdk test",
     "demo:testnet": "pnpm --filter @aeon/sdk demo:testnet",
     "verify:testnet": "pnpm --filter @aeon/sdk verify:testnet",
-    "verify": "pnpm contracts:test && pnpm sdk:test && pnpm verify:testnet"
+    "web:dev": "pnpm --filter @aeon/web dev",
+    "web:build": "pnpm --filter @aeon/web typecheck && pnpm --filter @aeon/web build",
+    "verify": "pnpm contracts:test && pnpm sdk:test && pnpm web:build && pnpm verify:testnet"
   }
 }

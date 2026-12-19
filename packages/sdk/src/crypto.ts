@@ -1,3 +1,4 @@
+/// <reference path="./ambient.d.ts" />
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -263,6 +264,9 @@ export async function proveHeirClaim(
     input,
     path.join(artifactsDir, 'aeon_heir.wasm'),
     path.join(artifactsDir, 'aeon_heir_final.zkey'),
+    undefined,
+    undefined,
+    { singleThread: true },
   );
   const proveMs = Math.round(performance.now() - t0);
 
