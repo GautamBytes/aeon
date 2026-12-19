@@ -40,6 +40,18 @@ export interface HeirSeal {
   pathIndices: number[];
 }
 
+export interface CompactQrSeal {
+  v: 'AEON-SEAL-V1';
+  l: string;
+  i: number;
+  b: number;
+  s: string;
+  c: string;
+  r: string;
+  pe: string[];
+  pi: number[];
+}
+
 export interface BeneficiaryPlan {
   merkleRootHex: string;
   totalBps: number;
@@ -115,6 +127,7 @@ export function sha256ToBn254Limbs(bytes: Uint8Array): { hi: bigint; lo: bigint 
  */
 export async function generateBeneficiaryPlan(
   specs: HeirInputSpec[],
+  options?: { allowPartial?: boolean },
 ): Promise<BeneficiaryPlan> {
   if (specs.length === 0 || specs.length > AEON_MAX_HEIRS) {
     throw new Error(`Heir count must be 1..=${AEON_MAX_HEIRS}`);
@@ -128,6 +141,11 @@ export async function generateBeneficiaryPlan(
   }
   if (totalBps > 10_000) {
     throw new Error(`Total shareBps (${totalBps}) exceeds 10,000`);
+  }
+  if (!options?.allowPartial && totalBps !== 10_000) {
+    throw new Error(
+      `Total shareBps must equal 10,000 (100%) to avoid stranding estate funds (got ${totalBps})`,
+    );
   }
 
   const poseidon = await getPoseidon();
@@ -199,6 +217,64 @@ export async function generateBeneficiaryPlan(
   });
 
   return { merkleRootHex, totalBps, seals };
+}
+
+/**
+ * Serializes a full `HeirSeal` into the compact ~460B QR representation
+ * (omitting the 1,952B ML-DSA-65 public key, which is deterministically derived from the 32B seed).
+ */
+export function compactQrPayloadFromSeal(seal: HeirSeal): CompactQrSeal {
+  return {
+    v: seal.version,
+    l: seal.label,
+    i: seal.leafIndex,
+    b: seal.shareBps,
+    s: seal.seedHex,
+    c: seal.claimSalt,
+    r: seal.merkleRootHex,
+    pe: seal.pathElements,
+    pi: seal.pathIndices,
+  };
+}
+
+/**
+ * Accepts either a full `HeirSeal` or a scanned `CompactQrSeal` payload and returns
+ * a complete, verified `HeirSeal` by deterministically re-deriving `pkHex` and `nullifierHex`.
+ */
+export async function expandCompactQrSeal(
+  input: HeirSeal | CompactQrSeal,
+): Promise<HeirSeal> {
+  if ('seedHex' in input && 'pkHex' in input && 'nullifierHex' in input) {
+    return input;
+  }
+  const qr = input as CompactQrSeal;
+  if (!qr || qr.v !== 'AEON-SEAL-V1' || typeof qr.s !== 'string' || typeof qr.c !== 'string') {
+    throw new Error('Invalid Quantum Heir Seal or Compact QR payload');
+  }
+  const seed = Uint8Array.from(Buffer.from(qr.s, 'hex'));
+  if (seed.length !== 32) {
+    throw new Error(`Compact QR seed must be 32 bytes (got ${seed.length})`);
+  }
+  const { publicKey } = ml_dsa65.keygen(seed);
+  const { hi, lo } = sha256ToBn254Limbs(publicKey);
+  const poseidon = await getPoseidon();
+  const nullifier = BigInt(
+    poseidon.F.toObject(poseidon([hi, lo, BigInt(qr.c), AEON_NULLIFIER_DOMAIN_TAG])),
+  );
+
+  return {
+    version: 'AEON-SEAL-V1',
+    label: qr.l,
+    leafIndex: qr.i,
+    shareBps: qr.b,
+    seedHex: qr.s,
+    pkHex: Buffer.from(publicKey).toString('hex'),
+    claimSalt: qr.c,
+    nullifierHex: toBe32Hex(nullifier),
+    merkleRootHex: qr.r,
+    pathElements: qr.pe,
+    pathIndices: qr.pi,
+  };
 }
 
 /**
@@ -325,4 +401,17 @@ export function signPasskeyDigest(
     prehash: false,
   });
   return sig.toCompactRawBytes(); // 64 bytes
+}
+
+export function verifyPasskeyDigestLocal(
+  publicKeyHex: string,
+  digest32: Uint8Array,
+  signature64: Uint8Array,
+): boolean {
+  return p256.verify(
+    signature64,
+    digest32,
+    Uint8Array.from(Buffer.from(publicKeyHex, 'hex')),
+    { lowS: true, prehash: false },
+  );
 }

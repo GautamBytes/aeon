@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import QRCode from 'qrcode';
-import { generateBeneficiaryPlan, type HeirInputSpec } from '@aeon/sdk';
+import {
+  compactQrPayloadFromSeal,
+  generateBeneficiaryPlan,
+  type HeirInputSpec,
+} from '@aeon/sdk';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,21 +18,11 @@ export async function POST(req: NextRequest) {
 
     const plan = await generateBeneficiaryPlan(heirs);
 
-    // Compact QR payload (contains seed + salt + share + path; 1,952B pk is deterministically derived from 32B seed!)
+    // Compact QR payload (contains 32B seed + salt + share + path; 1,952B pk is deterministically derived!)
     const sealsWithQr = await Promise.all(
       plan.seals.map(async (seal) => {
-        const compactQrPayload = JSON.stringify({
-          v: seal.version,
-          l: seal.label,
-          i: seal.leafIndex,
-          b: seal.shareBps,
-          s: seal.seedHex,
-          c: seal.claimSalt,
-          r: seal.merkleRootHex,
-          pe: seal.pathElements,
-          pi: seal.pathIndices,
-        });
-        const qrSvg = await QRCode.toString(compactQrPayload, {
+        const compactQrJson = JSON.stringify(compactQrPayloadFromSeal(seal));
+        const qrSvg = await QRCode.toString(compactQrJson, {
           type: 'svg',
           errorCorrectionLevel: 'M',
           margin: 1,
@@ -37,7 +31,8 @@ export async function POST(req: NextRequest) {
         return {
           ...seal,
           qrSvg,
-          qrBytes: compactQrPayload.length,
+          qrBytes: compactQrJson.length,
+          compactQrJson,
         };
       }),
     );

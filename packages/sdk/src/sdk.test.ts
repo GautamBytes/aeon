@@ -4,7 +4,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test } from 'node:test';
 import {
+  buildCanonicalClaimMessage,
+  buildCanonicalHeartbeatDigest,
+  compactQrPayloadFromSeal,
   createPasskeyKeypair,
+  expandCompactQrSeal,
   generateBeneficiaryPlan,
   loadEncodedVk,
   proofToScVal,
@@ -13,6 +17,7 @@ import {
   signPasskeyDigest,
   terminateProver,
   verifyClaimSignatureLocal,
+  verifyPasskeyDigestLocal,
   vkToScVal,
 } from './index.ts';
 
@@ -85,4 +90,32 @@ test('generates secp256r1 passkey and produces 64-byte low-S signature', () => {
   const digest = new Uint8Array(32).fill(0x5a);
   const sig = signPasskeyDigest(kp.secretHex, digest);
   assert.equal(sig.length, 64);
+  assert.equal(verifyPasskeyDigestLocal(kp.publicKeyHex, digest, sig), true);
+});
+
+test('enforces 10,000 bps sum, round-trips compact QR seal, and builds canonical XDR claim message', async () => {
+  await assert.rejects(
+    () =>
+      generateBeneficiaryPlan([
+        { label: 'Partial Heir', shareBps: 8500 },
+      ]),
+    /must equal 10,000/,
+  );
+
+  const plan = await generateBeneficiaryPlan([
+    { label: 'Alice', shareBps: 6000, seedHex: '11'.repeat(32), claimSalt: '123456' },
+    { label: 'Bob', shareBps: 4000, seedHex: '22'.repeat(32), claimSalt: '654321' },
+  ]);
+  const qr = compactQrPayloadFromSeal(plan.seals[0]);
+  const expanded = await expandCompactQrSeal(qr);
+  assert.deepEqual(expanded, plan.seals[0]);
+
+  const vaultId = 'CBUE7NOD2QHNSWPRZ235KNFWMDK3UYCQCFBQV57JWWNAJMUMYYKWBNE2';
+  const recipient = 'GCS4IEOZ6HD3DJPBC7C3BGDZSZXUBF6JIEHNP5IU2DD7INI6NMPSTB2O';
+  const msg = buildCanonicalClaimMessage(vaultId, recipient, expanded.nullifierHex, expanded.shareBps);
+  assert.equal(Buffer.from(msg.subarray(0, 14)).toString('utf8'), 'AEON_CLAIM_V1:');
+  assert.equal(Buffer.from(msg.subarray(msg.length - 4)).readUInt32BE(0), 6000);
+
+  const hbDigest = buildCanonicalHeartbeatDigest(vaultId, 0);
+  assert.equal(hbDigest.length, 32);
 });

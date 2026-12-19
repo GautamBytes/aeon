@@ -15,6 +15,7 @@ interface DeploymentPayload {
       aeonRegistry: string;
       aeonVault: string;
       aeonYieldPool: string;
+      groth16Verifier?: string;
       nativeXlmSac: string;
     };
     wasmHashes: {
@@ -22,6 +23,7 @@ interface DeploymentPayload {
       aeonVaultV2: string;
       aeonRegistry: string;
       aeonYieldPool: string;
+      groth16Verifier?: string;
     };
     accounts: {
       owner: string;
@@ -60,12 +62,14 @@ interface DeploymentPayload {
     inactivitySecs: number;
     heartbeatNonce: number;
     aliceNullifierSpent: boolean;
+    yieldPositionBalance?: string;
   } | null;
 }
 
 interface SealWithQr extends HeirSeal {
   qrSvg: string;
   qrBytes: number;
+  compactQrJson: string;
 }
 
 interface GeneratedPlan {
@@ -75,6 +79,7 @@ interface GeneratedPlan {
 }
 
 interface ProveResponse {
+  expandedFromCompactQr: boolean;
   proveMs: number;
   signMs: number;
   proof: {
@@ -93,12 +98,29 @@ interface ProveResponse {
     tampered: boolean;
     verified: boolean;
   };
-  claimMessagePreview: string;
+  claimMessage: {
+    format: string;
+    bytesLength: number;
+    hexPreview: string;
+  };
+  onChainGroth16: {
+    checked: boolean;
+    verified: boolean | null;
+    verifierContractId: string | null;
+    error?: string;
+  };
 }
 
 interface HeirRow {
   label: string;
   shareBps: number;
+}
+
+interface WebAuthnPasskeyState {
+  credentialIdB64: string;
+  publicKey65Hex: string;
+  lastSig64Hex: string | null;
+  challengeHex: string | null;
 }
 
 const EXPLORER_CONTRACT = (id: string) =>
@@ -117,6 +139,46 @@ function stroopsToXlm(stroops: string): string {
   const n = Number(stroops);
   if (!Number.isFinite(n)) return stroops;
   return `${(n / 1e7).toFixed(7)} XLM`;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+// Convert ASN.1 DER ECDSA signature from WebAuthn into Soroban's 64-byte low-S (r || s) format
+function derEcdsaToSoroban64(der: Uint8Array): Uint8Array {
+  const P256_N = BigInt(
+    '0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551',
+  );
+  const P256_HALF_N = P256_N >> 1n;
+
+  if (der[0] !== 0x30) throw new Error('Expected DER SEQUENCE');
+  let offset = 2;
+  if (der[1] & 0x80) offset += der[1] & 0x7f;
+  if (der[offset] !== 0x02) throw new Error('Expected DER INTEGER r');
+  const rLen = der[offset + 1];
+  const rBytes = der.slice(offset + 2, offset + 2 + rLen);
+  offset += 2 + rLen;
+  if (der[offset] !== 0x02) throw new Error('Expected DER INTEGER s');
+  const sLen = der[offset + 1];
+  const sBytes = der.slice(offset + 2, offset + 2 + sLen);
+
+  const rBig = BigInt('0x' + bytesToHex(rBytes));
+  let sBig = BigInt('0x' + bytesToHex(sBytes));
+  if (sBig > P256_HALF_N) {
+    sBig = P256_N - sBig;
+  }
+
+  const out = new Uint8Array(64);
+  const rHex = rBig.toString(16).padStart(64, '0');
+  const sHex = sBig.toString(16).padStart(64, '0');
+  for (let i = 0; i < 32; i++) {
+    out[i] = parseInt(rHex.slice(i * 2, i * 2 + 2), 16);
+    out[32 + i] = parseInt(sHex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
 }
 
 const BENCHMARKS = [
@@ -142,25 +204,26 @@ const BENCHMARKS = [
     operation: 'Combined AeonVault::claim_estate (Groth16 + ML-DSA-65 + payout)',
     cpu: '30,489,705',
     memory: '521,792 B',
-    notes: '30.5% of 100M Soroban tx CPU limit; 0.0128 XLM fee on Testnet',
+    notes: '30.5% of 100M Soroban tx CPU limit; ~0.0128 XLM fee on Testnet',
   },
 ];
 
 const TX_LABELS: Record<string, string> = {
   deployRegistry: '1. Deploy AeonRegistry',
   deployYieldPool: '2. Deploy AeonYieldPool (Blend v2.1 ABI)',
-  registerTrack: '3. Register CAP-85 V1 Track',
-  fundYieldReserve: '4. Fund Testnet Yield Reserve',
-  deployVault: '5. Deploy AeonVault via ExternalRef (CAP-85)',
-  deposit: '6. Deposit 10 XLM into Vault',
-  setYieldAdapter: '7. Attach Yield Adapter',
-  supplyToYield: '8. Supply 8 XLM into Yield Pool',
-  sealBeneficiaries: '9. Seal Poseidon Beneficiary Root',
-  passkeyHeartbeat: '10. Verify secp256r1 Passkey Heartbeat',
-  proposeUpgradeV2: '11. Propose Timelocked V1 -> V2 Fleet Upgrade',
-  executeUpgradeV2: '12. Execute Atomic CAP-85 V1 -> V2 Upgrade',
-  setGuardianDelayV2: '13. Set V2 Guardian Delay (CAP-86 Sparse Field)',
-  claimEstateAlice: '14. Claim Estate (Groth16 + ML-DSA-65 + Yield Unwind)',
+  deployGroth16Verifier: '3. Deploy Standalone BN254 Groth16Verifier',
+  registerTrack: '4. Register CAP-85 V1 Track',
+  fundYieldReserve: '5. Fund Testnet Yield Reserve',
+  deployVault: '6. Deploy AeonVault via ExternalRef (CAP-85)',
+  deposit: '7. Deposit 10 XLM into Vault',
+  setYieldAdapter: '8. Attach Yield Adapter',
+  supplyToYield: '9. Supply 5 XLM into Yield Pool',
+  sealBeneficiaries: '10. Seal Poseidon Beneficiary Root',
+  passkeyHeartbeat: '11. Verify secp256r1 Passkey Heartbeat',
+  proposeUpgradeV2: '12. Propose Timelocked V1 -> V2 Fleet Upgrade',
+  executeUpgradeV2: '13. Execute Atomic CAP-85 V1 -> V2 Upgrade',
+  setGuardianDelayV2: '14. Set V2 Guardian Delay (CAP-86 Sparse Field)',
+  claimEstateAlice: '15. Claim Estate (Groth16 + ML-DSA-65 + Yield Unwind)',
 };
 
 export function AeonStudio() {
@@ -178,16 +241,21 @@ export function AeonStudio() {
   const [plan, setPlan] = useState<GeneratedPlan | null>(null);
   const [planLoading, setPlanLoading] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   // Tab 3: Claim & Adversarial Lab
   const [selectedSealIdx, setSelectedSealIdx] = useState(0);
   const [customSealJson, setCustomSealJson] = useState('');
-  const [recipient, setRecipient] = useState(
-    'GA7JFRUDNA3YWUABBUAXFQ2GSLRNPSMM52OCTA7UAKPWQZA3M4PD5XGM',
-  );
+  const [recipient, setRecipient] = useState('');
+  const [verifyOnTestnet, setVerifyOnTestnet] = useState(true);
   const [proveResult, setProveResult] = useState<ProveResponse | null>(null);
   const [proveLoading, setProveLoading] = useState(false);
   const [proveError, setProveError] = useState<string | null>(null);
+
+  // Tab 4: Browser WebAuthn secp256r1 Passkey Lab
+  const [passkey, setPasskey] = useState<WebAuthnPasskeyState | null>(null);
+  const [passkeyStatus, setPasskeyStatus] = useState<string | null>(null);
+  const [passkeyErr, setPasskeyErr] = useState<string | null>(null);
 
   async function loadDeployment() {
     setLoadingDep(true);
@@ -198,7 +266,7 @@ export function AeonStudio() {
       if (!res.ok) throw new Error(json.error ?? 'Failed to fetch deployment');
       setData(json as DeploymentPayload);
       if (json.deployment?.accounts?.aliceHeir) {
-        setRecipient(json.deployment.accounts.aliceHeir);
+        setRecipient((prev) => prev || json.deployment.accounts.aliceHeir);
       }
     } catch (e) {
       setDepError(e instanceof Error ? e.message : 'Failed to load deployment');
@@ -231,8 +299,7 @@ export function AeonStudio() {
       setPlan(generated);
       setSelectedSealIdx(0);
       if (generated.seals[0]) {
-        const { qrSvg: _qr, qrBytes: _qb, ...rawSeal } = generated.seals[0];
-        setCustomSealJson(JSON.stringify(rawSeal, null, 2));
+        setCustomSealJson(generated.seals[0].compactQrJson);
       }
     } catch (e) {
       setPlanError(e instanceof Error ? e.message : 'Failed to generate seals');
@@ -242,7 +309,7 @@ export function AeonStudio() {
   }
 
   function downloadSeal(seal: SealWithQr) {
-    const { qrSvg: _qr, qrBytes: _qb, ...cleanSeal } = seal;
+    const { qrSvg: _qr, qrBytes: _qb, compactQrJson: _cq, ...cleanSeal } = seal;
     const blob = new Blob([JSON.stringify(cleanSeal, null, 2)], {
       type: 'application/json',
     });
@@ -254,11 +321,25 @@ export function AeonStudio() {
     URL.revokeObjectURL(url);
   }
 
-  function loadSealIntoLab(idx: number) {
+  async function copyCompactQr(seal: SealWithQr, idx: number) {
+    try {
+      await navigator.clipboard.writeText(seal.compactQrJson);
+      setCopiedIdx(idx);
+      setTimeout(() => setCopiedIdx(null), 1800);
+    } catch {
+      // Fallback ignored if clipboard blocked
+    }
+  }
+
+  function loadSealIntoLab(idx: number, useCompactQr = true) {
     if (!plan || !plan.seals[idx]) return;
     setSelectedSealIdx(idx);
-    const { qrSvg: _qr, qrBytes: _qb, ...rawSeal } = plan.seals[idx];
-    setCustomSealJson(JSON.stringify(rawSeal, null, 2));
+    if (useCompactQr) {
+      setCustomSealJson(plan.seals[idx].compactQrJson);
+    } else {
+      const { qrSvg: _qr, qrBytes: _qb, compactQrJson: _cq, ...rawSeal } = plan.seals[idx];
+      setCustomSealJson(JSON.stringify(rawSeal, null, 2));
+    }
     setProveResult(null);
     setProveError(null);
     setTab('claim');
@@ -269,17 +350,22 @@ export function AeonStudio() {
     setProveError(null);
     setProveResult(null);
     try {
-      let sealObj: HeirSeal | null = null;
+      let sealObj: unknown = null;
       if (customSealJson.trim()) {
-        sealObj = JSON.parse(customSealJson) as HeirSeal;
+        sealObj = JSON.parse(customSealJson);
       } else if (plan && plan.seals[selectedSealIdx]) {
-        const { qrSvg: _qr, qrBytes: _qb, ...rawSeal } = plan.seals[selectedSealIdx];
-        sealObj = rawSeal;
+        sealObj = JSON.parse(plan.seals[selectedSealIdx].compactQrJson);
       }
       if (!sealObj) {
         throw new Error(
-          'Generate Quantum Heir Seals in Tab 2 first (or paste a HeirSeal JSON below).',
+          'Generate Quantum Heir Seals in Tab 2 first (or paste a full HeirSeal or compact QR JSON below).',
         );
+      }
+
+      const targetRecipient =
+        recipient.trim() || data?.deployment.accounts.aliceHeir || '';
+      if (!targetRecipient) {
+        throw new Error('Provide a Stellar recipient address (G...).');
       }
 
       const res = await fetch('/api/prove', {
@@ -287,9 +373,10 @@ export function AeonStudio() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           seal: sealObj,
-          recipient: recipient.trim(),
-          vaultId: data?.deployment.contracts.aeonVault ?? 'TESTNET_VAULT',
+          recipient: targetRecipient,
+          vaultId: data?.deployment.contracts.aeonVault,
           tamperSigBit,
+          verifyOnTestnet,
         }),
       });
       const json = await res.json();
@@ -299,6 +386,98 @@ export function AeonStudio() {
       setProveError(e instanceof Error ? e.message : 'Proof generation failed');
     } finally {
       setProveLoading(false);
+    }
+  }
+
+  async function handleCreateWebAuthnPasskey() {
+    setPasskeyErr(null);
+    setPasskeyStatus(null);
+    try {
+      if (!window.PublicKeyCredential || !navigator.credentials?.create) {
+        throw new Error('WebAuthn is not available in this browser context.');
+      }
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const userId = crypto.getRandomValues(new Uint8Array(16));
+      const cred = (await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'AEON Living Trust', id: window.location.hostname },
+          user: {
+            id: userId,
+            name: 'owner@aeon.trust',
+            displayName: 'AEON Vault Owner',
+          },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }], // ES256 / secp256r1
+          authenticatorSelection: {
+            userVerification: 'preferred',
+          },
+          timeout: 60000,
+        },
+      })) as PublicKeyCredential | null;
+
+      if (!cred) throw new Error('Passkey registration was cancelled.');
+      const resp = cred.response as AuthenticatorAttestationResponse;
+      const spki = resp.getPublicKey?.();
+      if (!spki) {
+        throw new Error('Browser did not return SPKI public key bytes.');
+      }
+      const spkiBytes = new Uint8Array(spki);
+      // Uncompressed P-256 point (0x04 || X || Y) is the final 65 bytes of standard SPKI
+      const pub65 = spkiBytes.slice(spkiBytes.length - 65);
+      if (pub65[0] !== 0x04) {
+        throw new Error('Unexpected non-secp256r1 SPKI public key format.');
+      }
+
+      const credIdB64 = btoa(
+        String.fromCharCode(...new Uint8Array(cred.rawId)),
+      );
+      setPasskey({
+        credentialIdB64: credIdB64,
+        publicKey65Hex: bytesToHex(pub65),
+        lastSig64Hex: null,
+        challengeHex: null,
+      });
+      setPasskeyStatus(
+        'Registered hardware/platform secp256r1 (P-256) passkey — ready for Soroban heartbeat_passkey!',
+      );
+    } catch (e) {
+      setPasskeyErr(e instanceof Error ? e.message : 'Passkey registration failed');
+    }
+  }
+
+  async function handleSignWebAuthnHeartbeat() {
+    setPasskeyErr(null);
+    setPasskeyStatus(null);
+    try {
+      if (!passkey) throw new Error('Register a browser passkey first.');
+      const rawId = Uint8Array.from(atob(passkey.credentialIdB64), (c) =>
+        c.charCodeAt(0),
+      );
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = (await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          rpId: window.location.hostname,
+          allowCredentials: [{ id: rawId, type: 'public-key' }],
+          userVerification: 'preferred',
+          timeout: 60000,
+        },
+      })) as PublicKeyCredential | null;
+
+      if (!assertion) throw new Error('Passkey heartbeat prompt was cancelled.');
+      const resp = assertion.response as AuthenticatorAssertionResponse;
+      const sig64 = derEcdsaToSoroban64(new Uint8Array(resp.signature));
+
+      setPasskey({
+        ...passkey,
+        lastSig64Hex: bytesToHex(sig64),
+        challengeHex: bytesToHex(challenge),
+      });
+      setPasskeyStatus(
+        'Signed heartbeat with hardware secp256r1 passkey and normalized DER -> 64-byte low-S format for Soroban secp256r1_verify!',
+      );
+    } catch (e) {
+      setPasskeyErr(e instanceof Error ? e.message : 'Passkey signing failed');
     }
   }
 
@@ -352,7 +531,7 @@ export function AeonStudio() {
           className={`tab ${tab === 'governance' ? 'tab-active' : ''}`}
           onClick={() => setTab('governance')}
         >
-          4. 30-Year Governance &amp; Honesty
+          4. Governance, Passkey &amp; Honesty
         </button>
       </nav>
 
@@ -379,18 +558,22 @@ export function AeonStudio() {
                   </div>
                 </div>
                 <div className="card">
-                  <div className="stat-label">CAP-86 Sparse Field</div>
+                  <div className="stat-label">CAP-86 &amp; Yield Unwind</div>
                   <div className="stat-value">
                     {live?.guardianDelaySecs ?? 5}s delay
                   </div>
                   <div className="stat-sub">
-                    Unpacked zero-migration from V1 storage
+                    Yield pool pos:{' '}
+                    <span className="status-ok">
+                      {live?.yieldPositionBalance ?? '0'} stroops (unwound)
+                    </span>
                   </div>
                 </div>
                 <div className="card">
                   <div className="stat-label">Claimed Estate Share</div>
                   <div className="stat-value">
-                    {((live?.claimedBps ?? 6000) / 100).toFixed(0)}% ({live?.claimedBps ?? 6000} bps)
+                    {((live?.claimedBps ?? 6000) / 100).toFixed(0)}% (
+                    {live?.claimedBps ?? 6000} bps)
                   </div>
                   <div className="stat-sub">
                     Alice nullifier spent:{' '}
@@ -486,6 +669,20 @@ export function AeonStudio() {
                           </a>
                         </td>
                       </tr>
+                      {dep.contracts.groth16Verifier && (
+                        <tr>
+                          <td>Groth16Verifier (Standalone BN254)</td>
+                          <td className="mono">
+                            <a
+                              href={EXPLORER_CONTRACT(dep.contracts.groth16Verifier)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {shortHex(dep.contracts.groth16Verifier, 12, 10)}
+                            </a>
+                          </td>
+                        </tr>
+                      )}
                       <tr>
                         <td>Native XLM SAC</td>
                         <td className="mono">
@@ -533,7 +730,10 @@ export function AeonStudio() {
               </div>
 
               <div className="card">
-                <h2>Verified End-to-End Testnet Transaction Ledger (14 Txs)</h2>
+                <h2>
+                  Verified End-to-End Testnet Transaction Ledger (
+                  {Object.keys(dep.transactions).length} Txs)
+                </h2>
                 <p className="stat-sub" style={{ marginBottom: 12 }}>
                   Beneficiary Poseidon Root:{' '}
                   <span className="mono">{dep.beneficiaryRootHex}</span> &middot;
@@ -612,8 +812,9 @@ export function AeonStudio() {
               Generates real NIST FIPS-204 <strong>ML-DSA-65</strong> post-quantum keypairs
               (1,952 B public key) and seals them into a depth-4 Poseidon Merkle tree.
               Only the 32-byte Merkle root touches the blockchain; each heir receives a
-              printable offline Quantum Heir Seal whose compact QR encodes the 32-byte
-              seed, claim salt, and Merkle inclusion path.
+              printable offline Quantum Heir Seal whose compact QR (~460 B) encodes the
+              32-byte seed, claim salt, and Merkle inclusion path — and round-trips
+              directly into the Claim Lab.
             </p>
 
             {heirs.map((heir, idx) => (
@@ -773,21 +974,28 @@ export function AeonStudio() {
                       </div>
                       <div
                         className="no-print"
-                        style={{ display: 'flex', gap: 8, marginTop: 10 }}
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}
                       >
                         <button
                           type="button"
                           className="btn-secondary"
                           onClick={() => downloadSeal(seal)}
                         >
-                          Download JSON
+                          Full JSON
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => void copyCompactQr(seal, idx)}
+                        >
+                          {copiedIdx === idx ? 'Copied QR!' : 'Copy QR JSON'}
                         </button>
                         <button
                           type="button"
                           className="btn"
-                          onClick={() => loadSealIntoLab(idx)}
+                          onClick={() => loadSealIntoLab(idx, true)}
                         >
-                          Prove in Claim Lab &rarr;
+                          Prove QR in Lab &rarr;
                         </button>
                       </div>
                     </div>
@@ -804,28 +1012,27 @@ export function AeonStudio() {
         <section>
           <div className="grid-2">
             <div className="card">
-              <h2>1. Select Seal &amp; Target Stellar Address</h2>
+              <h2>1. Select Seal (or Compact QR) &amp; Recipient</h2>
               <p className="stat-sub" style={{ marginBottom: 12 }}>
-                Generates a real BN254 Groth16 proof (via compiled{' '}
-                <span className="mono">aeon_heir.wasm</span> &amp;{' '}
-                <span className="mono">aeon_heir_final.zkey</span>) and signs the
-                canonical claim payload with NIST FIPS-204 ML-DSA-65 (3,309 B signature).
+                Accepts either a full <span className="mono">HeirSeal</span> JSON or a
+                scanned ~460 B compact QR payload (deterministically re-deriving the
+                1,952 B ML-DSA-65 public key). Signs the <strong>exact Soroban XDR</strong>{' '}
+                canonical <span className="mono">claim_message</span> and verifies the
+                BN254 Groth16 proof directly on live Stellar Protocol 30 Testnet via RPC!
               </p>
 
               {plan && plan.seals.length > 0 && (
                 <div style={{ marginBottom: 12 }}>
                   <div className="stat-label" style={{ marginBottom: 6 }}>
-                    Quick-pick generated seal
+                    Quick-pick compact QR seal
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {plan.seals.map((s, idx) => (
                       <button
                         key={s.nullifierHex}
                         type="button"
-                        className={
-                          idx === selectedSealIdx ? 'btn' : 'btn-secondary'
-                        }
-                        onClick={() => loadSealIntoLab(idx)}
+                        className={idx === selectedSealIdx ? 'btn' : 'btn-secondary'}
+                        onClick={() => loadSealIntoLab(idx, true)}
                       >
                         {s.label} ({(s.shareBps / 100).toFixed(0)}%)
                       </button>
@@ -844,23 +1051,44 @@ export function AeonStudio() {
                   style={{ marginTop: 6 }}
                   value={recipient}
                   onChange={(e) => setRecipient(e.target.value)}
+                  placeholder="G..."
                 />
               </div>
 
-              <div style={{ marginBottom: 14 }}>
+              <div style={{ marginBottom: 12 }}>
                 <label className="stat-label" htmlFor="seal-json-input">
-                  Quantum Heir Seal JSON
+                  Quantum Heir Seal JSON or Scanned Compact QR JSON
                 </label>
                 <textarea
                   id="seal-json-input"
                   className="input mono"
-                  rows={9}
+                  rows={8}
                   style={{ marginTop: 6, resize: 'vertical' }}
                   value={customSealJson}
                   onChange={(e) => setCustomSealJson(e.target.value)}
-                  placeholder="Generate seals in Tab 2 and click 'Prove in Claim Lab', or paste a HeirSeal JSON here..."
+                  placeholder="Generate seals in Tab 2 and click 'Prove QR in Lab', or paste any compact QR / HeirSeal JSON..."
                 />
               </div>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  marginBottom: 14,
+                  fontSize: '0.86rem',
+                  color: 'var(--muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={verifyOnTestnet}
+                  onChange={(e) => setVerifyOnTestnet(e.target.checked)}
+                />
+                Also verify BN254 Groth16 proof on live Stellar Protocol 30 Testnet
+                (Groth16Verifier RPC simulation)
+              </label>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <button
@@ -870,8 +1098,8 @@ export function AeonStudio() {
                   onClick={() => void runProve(false)}
                 >
                   {proveLoading
-                    ? 'Proving BN254 + Signing ML-DSA-65...'
-                    : 'Generate Valid Groth16 + ML-DSA-65 Claim'}
+                    ? 'Proving BN254 + Verifying on Testnet...'
+                    : 'Generate & Verify Claim Proof'}
                 </button>
                 <button
                   type="button"
@@ -891,20 +1119,25 @@ export function AeonStudio() {
             </div>
 
             <div className="card">
-              <h2>2. Proof &amp; Post-Quantum Verification Output</h2>
+              <h2>2. Proof, XDR Binding &amp; Live Testnet Result</h2>
               {!proveResult ? (
                 <p className="stat-sub">
                   Run a valid claim or 1-bit tamper simulation on the left to inspect the
-                  live BN254 Groth16 proof, 5 public inputs, and 3,309-byte ML-DSA-65
-                  signature verification result.
+                  compact QR expansion, exact Soroban XDR canonical payload, 3,309-byte
+                  ML-DSA-65 signature, and live Stellar Testnet BN254 pairing check.
                 </p>
               ) : (
                 <>
-                  <div className="grid-2" style={{ marginBottom: 14 }}>
+                  <div className="grid-2" style={{ marginBottom: 12 }}>
                     <div className="code-box">
-                      <div className="stat-label">Groth16 Prove Time</div>
-                      <div className="stat-value" style={{ fontSize: '1.2rem' }}>
+                      <div className="stat-label">Groth16 Prove &amp; Source</div>
+                      <div className="stat-value" style={{ fontSize: '1.15rem' }}>
                         {proveResult.proveMs} ms
+                      </div>
+                      <div className="stat-sub">
+                        {proveResult.expandedFromCompactQr
+                          ? 'Expanded from compact QR'
+                          : 'Full HeirSeal JSON'}
                       </div>
                     </div>
                     <div className="code-box">
@@ -913,7 +1146,7 @@ export function AeonStudio() {
                         className={
                           proveResult.mlDsa.verified ? 'status-ok' : 'status-fail'
                         }
-                        style={{ fontSize: '1.15rem', marginTop: 6 }}
+                        style={{ fontSize: '1.1rem', marginTop: 6 }}
                       >
                         {proveResult.mlDsa.verified
                           ? 'VERIFIED (VALID)'
@@ -922,18 +1155,55 @@ export function AeonStudio() {
                     </div>
                   </div>
 
+                  {proveResult.onChainGroth16.checked && (
+                    <div className="code-box" style={{ marginBottom: 12 }}>
+                      <div className="stat-label">
+                        Live Stellar Protocol 30 Testnet BN254 RPC Check
+                      </div>
+                      <div
+                        className={
+                          proveResult.onChainGroth16.verified
+                            ? 'status-ok'
+                            : 'status-fail'
+                        }
+                        style={{ marginTop: 4 }}
+                      >
+                        {proveResult.onChainGroth16.verified
+                          ? 'ON-CHAIN PAIRING CHECK PASSED (TRUE)'
+                          : `FAILED: ${proveResult.onChainGroth16.error ?? 'false'}`}
+                      </div>
+                      {proveResult.onChainGroth16.verifierContractId && (
+                        <div className="stat-sub mono" style={{ marginTop: 4 }}>
+                          Contract:{' '}
+                          <a
+                            href={EXPLORER_CONTRACT(
+                              proveResult.onChainGroth16.verifierContractId,
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {proveResult.onChainGroth16.verifierContractId}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div style={{ marginBottom: 12 }}>
-                    <div className="stat-label">Canonical Claim Message Bound to Sig</div>
+                    <div className="stat-label">
+                      Exact Soroban XDR Canonical Claim Message (
+                      {proveResult.claimMessage.bytesLength} bytes)
+                    </div>
                     <div className="code-box mono" style={{ marginTop: 4 }}>
-                      {proveResult.claimMessagePreview}
+                      {shortHex(proveResult.claimMessage.hexPreview, 44, 24)}
                     </div>
                   </div>
 
                   <div style={{ marginBottom: 12 }}>
                     <div className="stat-label">
                       ML-DSA-65 ({proveResult.mlDsa.publicKeyBytes}B PK /{' '}
-                      {proveResult.mlDsa.signatureBytes}B Sig &middot; {proveResult.signMs}{' '}
-                      ms)
+                      {proveResult.mlDsa.signatureBytes}B Sig &middot;{' '}
+                      {proveResult.signMs} ms)
                     </div>
                     <div className="code-box mono" style={{ marginTop: 4 }}>
                       ctx={proveResult.mlDsa.context}
@@ -965,11 +1235,63 @@ export function AeonStudio() {
         </section>
       )}
 
-      {/* TAB 4: 30-YEAR GOVERNANCE & HONEST DISCLOSURES */}
+      {/* TAB 4: 30-YEAR GOVERNANCE, PASSKEY LAB & HONEST DISCLOSURES */}
       {tab === 'governance' && (
         <section>
+          <div className="card card-gold" style={{ marginBottom: 18 }}>
+            <h2>Browser WebAuthn (secp256r1 / P-256) Passkey Heartbeat Lab</h2>
+            <p className="stat-sub" style={{ marginBottom: 12 }}>
+              Test real hardware FaceID / TouchID / platform authenticator{' '}
+              <span className="mono">ES256 (secp256r1)</span> key registration and
+              low-S 64-byte signature extraction directly in your browser — matching the
+              exact 65-byte uncompressed pubkey and 64-byte low-S signature verified on
+              Testnet by <span className="mono">AeonVault::heartbeat_passkey</span>.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => void handleCreateWebAuthnPasskey()}
+              >
+                1. Register Browser secp256r1 Passkey
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={!passkey}
+                onClick={() => void handleSignWebAuthnHeartbeat()}
+              >
+                2. Sign Live Heartbeat Challenge
+              </button>
+            </div>
+            {passkeyStatus && (
+              <p className="status-ok" style={{ marginTop: 10 }}>
+                {passkeyStatus}
+              </p>
+            )}
+            {passkeyErr && (
+              <p className="status-fail" style={{ marginTop: 10 }}>
+                {passkeyErr}
+              </p>
+            )}
+            {passkey && (
+              <div className="code-box mono" style={{ marginTop: 10 }}>
+                <div>
+                  <strong>SEC-1 Uncompressed P-256 Pubkey (65B):</strong>{' '}
+                  {shortHex(passkey.publicKey65Hex, 28, 20)}
+                </div>
+                {passkey.lastSig64Hex && (
+                  <div style={{ marginTop: 6 }}>
+                    <strong>Soroban Low-S Signature (64B):</strong>{' '}
+                    {shortHex(passkey.lastSig64Hex, 28, 20)}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="grid-2" style={{ marginBottom: 18 }}>
-            <div className="card card-gold">
+            <div className="card">
               <h2>CAP-85 Fleet Upgrade + Owner Sovereignty</h2>
               <p className="stat-sub">
                 Every AEON vault is deployed via{' '}
@@ -979,8 +1301,9 @@ export function AeonStudio() {
               <ul style={{ paddingLeft: 18, color: 'var(--text)', fontSize: '0.9rem' }}>
                 <li>
                   <strong>Timelocked Governance:</strong> Admin proposes V2 WASM hash;
-                  an independent Guardian can veto before timelock expiry or execute a
-                  1-tx rollback.
+                  existing tracks cannot be overwritten via{' '}
+                  <span className="mono">register_track</span>. Independent Guardian can
+                  veto or trigger a 1-tx rollback.
                 </li>
                 <li>
                   <strong>1-Tx Fleet Migration:</strong> Updating the registry ref
@@ -999,23 +1322,24 @@ export function AeonStudio() {
               <h2>CAP-86 Zero-Migration Storage &amp; Yield Unwind</h2>
               <ul style={{ paddingLeft: 18, color: 'var(--text)', fontSize: '0.9rem' }}>
                 <li>
-                  <strong>Zero-Migration Upgrade:</strong> <span className="mono">AeonVaultV2</span>{' '}
-                  appends <span className="mono">guardian_delay_secs: Option&lt;u64&gt;</span>{' '}
-                  and <span className="mono">owner_pinned: Option&lt;bool&gt;</span> to{' '}
-                  <span className="mono">VaultConfig</span>. Protocol 30 CAP-86 unpacks
-                  existing V1 storage cleanly as <span className="mono">None</span>.
+                  <strong>Zero-Migration Upgrade:</strong>{' '}
+                  <span className="mono">AeonVaultV2</span> appends{' '}
+                  <span className="mono">guardian_delay_secs: Option&lt;u64&gt;</span> and{' '}
+                  <span className="mono">owner_pinned: Option&lt;bool&gt;</span>.
+                  Protocol 30 CAP-86 unpacks V1 storage cleanly as{' '}
+                  <span className="mono">None</span>.
                 </li>
                 <li>
-                  <strong>Automatic Yield Unwind:</strong> When the first heir claims,{' '}
+                  <strong>Automatic Yield Unwind:</strong> On first valid heir claim,{' '}
                   <span className="mono">AeonVault</span> withdraws all principal +
                   accrued yield from the Blend v2.1-compatible pool, snapshots{' '}
                   <span className="mono">unlocked_snapshot_balance</span>, and pays each
                   heir proportionally with a 100% dust sweep on the final share.
                 </li>
                 <li>
-                  <strong>Passkey Heartbeats:</strong> Owners renew liveness via P-256 (
-                  <span className="mono">secp256r1</span>) signatures with a monotonic{' '}
-                  <span className="mono">heartbeat_nonce</span> preventing replay.
+                  <strong>Living-Owner Precedence:</strong> If inactivity elapses but no
+                  heir has claimed yet, a returning owner can still call{' '}
+                  <span className="mono">heartbeat()</span> to cancel unlock.
                 </li>
               </ul>
             </div>
@@ -1034,7 +1358,9 @@ export function AeonStudio() {
               <tbody>
                 <tr>
                   <td>Soroban Contracts, CAP-85, CAP-86, CAP-87, BN254 Groth16</td>
-                  <td className="status-ok">Live &amp; Verified on Stellar Protocol 30 Testnet</td>
+                  <td className="status-ok">
+                    Live &amp; Verified on Stellar Protocol 30 Testnet
+                  </td>
                   <td>External smart-contract &amp; circuit audit before Mainnet</td>
                 </tr>
                 <tr>
@@ -1045,7 +1371,7 @@ export function AeonStudio() {
                 <tr>
                   <td>Groth16 Trusted Setup (aeon_heir_final.zkey)</td>
                   <td>Local deterministic Powers-of-Tau ceremony for hackathon</td>
-                  <td>Multi-party ceremony (Hermez / Perpetual Powers of Tau)</td>
+                  <td>Multi-party ceremony (Perpetual Powers of Tau + Phase 2)</td>
                 </tr>
                 <tr>
                   <td>Outer Stellar Transaction Envelope</td>

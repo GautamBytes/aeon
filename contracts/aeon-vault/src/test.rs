@@ -598,3 +598,23 @@ fn test_adversarial_unauthorized_heartbeat_rejected() {
     let client = AeonVaultClient::new(&env, &vault_id);
     client.heartbeat();
 }
+
+#[test]
+#[should_panic]
+fn test_adversarial_constructor_rejects_off_curve_vk_g1() {
+    let env = Env::default();
+    let owner = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let sac = env.register_stellar_asset_contract_v2(token_admin);
+    let (_, mut vk, _) = load_fixture(&env);
+    // (1, 3) is off-curve on BN254 (3^2 != 1^3 + 3)
+    let mut bad_g1 = [0u8; 64];
+    bad_g1[31] = 1;
+    bad_g1[63] = 3;
+    vk.alpha_g1 = Bn254G1Affine::from_bytes(BytesN::from_array(&env, &bad_g1));
+    // __constructor must reject malformed VK at deploy time!
+    env.register(
+        AeonVault,
+        (owner, sac.address(), 60u64, vk, None::<BytesN<65>>, None::<Address>),
+    );
+}

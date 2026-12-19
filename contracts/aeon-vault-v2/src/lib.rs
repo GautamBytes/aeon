@@ -186,6 +186,15 @@ impl AeonVaultV2 {
         if vk.ic.len() != 6 {
             return Err(VaultError::InvalidVerificationKey);
         }
+        let bn254 = env.crypto().bn254();
+        if !bn254.g1_is_on_curve(&vk.alpha_g1) {
+            return Err(VaultError::InvalidVerificationKey);
+        }
+        for pt in vk.ic.iter() {
+            if !bn254.g1_is_on_curve(&pt) {
+                return Err(VaultError::InvalidVerificationKey);
+            }
+        }
 
         let cfg = VaultConfig {
             owner,

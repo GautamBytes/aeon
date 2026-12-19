@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   Address,
   Contract,
@@ -100,6 +101,76 @@ export function i128ScVal(n: number | bigint): xdr.ScVal {
 
 export function stringScVal(s: string): xdr.ScVal {
   return xdr.ScVal.scvString(s);
+}
+
+/**
+ * Builds the exact byte-for-byte canonical `claim_message` verified by Soroban `AeonVault::claim_estate`:
+ * `b"AEON_CLAIM_V1:" || vault.to_xdr() || b":" || recipient.to_xdr() || b":" || nullifier(32B) || b":" || u32_be(shareBps)`.
+ */
+export function buildCanonicalClaimMessage(
+  vaultContractId: string,
+  recipientAddress: string,
+  nullifierHex: string,
+  shareBps: number,
+): Uint8Array {
+  const prefix = Buffer.from('AEON_CLAIM_V1:', 'utf8');
+  const colon = Buffer.from(':', 'utf8');
+  const vaultXdr = new Address(vaultContractId).toScVal().toXDR();
+  const recipientXdr = new Address(recipientAddress).toScVal().toXDR();
+  const nullifierBuf = Buffer.from(nullifierHex.replace(/^0x/, ''), 'hex');
+  if (nullifierBuf.length !== 32) {
+    throw new Error(`nullifierHex must decode to 32 bytes (got ${nullifierBuf.length})`);
+  }
+  const bpsBuf = Buffer.alloc(4);
+  bpsBuf.writeUInt32BE(shareBps, 0);
+
+  return Uint8Array.from(
+    Buffer.concat([prefix, vaultXdr, colon, recipientXdr, colon, nullifierBuf, colon, bpsBuf]),
+  );
+}
+
+/**
+ * Builds the exact 32-byte SHA-256 `heartbeat_digest` verified by Soroban `AeonVault::heartbeat_passkey`:
+ * `sha256(b"AEON_HEARTBEAT_V1:" || vault.to_xdr() || b":" || u64_be(nonce))`.
+ */
+export function buildCanonicalHeartbeatDigest(
+  vaultContractId: string,
+  nonce: number | bigint,
+): Uint8Array {
+  const prefix = Buffer.from('AEON_HEARTBEAT_V1:', 'utf8');
+  const colon = Buffer.from(':', 'utf8');
+  const vaultXdr = new Address(vaultContractId).toScVal().toXDR();
+  const nonceBuf = Buffer.alloc(8);
+  nonceBuf.writeBigUInt64BE(BigInt(nonce), 0);
+  const msg = Buffer.concat([prefix, vaultXdr, colon, nonceBuf]);
+  return Uint8Array.from(createHash('sha256').update(msg).digest());
+}
+
+/**
+ * Verifies a freshly generated BN254 Groth16 proof directly against the deployed
+ * standalone `Groth16Verifier` contract on Stellar Protocol 30 Testnet via read-only RPC simulation.
+ */
+export async function simulateGroth16VerifyOnChain(
+  server: SorobanRpc.Server,
+  sourcePublicKey: string,
+  verifierContractId: string,
+  vk: EncodedVk,
+  proof: EncodedProof,
+  publicInputsHex: string[],
+  networkPassphrase = TESTNET_PASSPHRASE,
+): Promise<boolean> {
+  // Soroban Bn254Fr wraps U256 on the ScVal wire format
+  const pubInputsVec = xdr.ScVal.scvVec(
+    publicInputsHex.map((h) => nativeToScVal(BigInt('0x' + h.replace(/^0x/, '')), { type: 'u256' })),
+  );
+  return simulateRead<boolean>(
+    server,
+    sourcePublicKey,
+    verifierContractId,
+    'verify',
+    [vkToScVal(vk), proofToScVal(proof), pubInputsVec],
+    networkPassphrase,
+  );
 }
 
 export async function fundFriendbot(publicKey: string): Promise<void> {

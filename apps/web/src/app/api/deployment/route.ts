@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { rpc as SorobanRpc } from '@stellar/stellar-sdk';
-import { TESTNET_RPC_URL, bytesScVal, simulateRead } from '@aeon/sdk';
+import { TESTNET_RPC_URL, addressScVal, bytesScVal, simulateRead } from '@aeon/sdk';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export async function GET() {
     try {
       const server = new SorobanRpc.Server(TESTNET_RPC_URL);
       const source = deployment.accounts.owner;
-      const [version, cfg, vaultCount, aliceSpent] = await Promise.all([
+      const [version, cfg, vaultCount, aliceSpent, yieldPos] = await Promise.all([
         simulateRead<number>(server, source, deployment.contracts.aeonVault, 'version'),
         simulateRead<Record<string, unknown>>(
           server,
@@ -35,6 +35,13 @@ export async function GET() {
           'is_nullifier_spent',
           [bytesScVal(deployment.demoSeals[0].nullifierHex)],
         ),
+        simulateRead<bigint>(
+          server,
+          source,
+          deployment.contracts.aeonYieldPool,
+          'position_balance',
+          [addressScVal(deployment.contracts.aeonVault)],
+        ),
       ]);
 
       liveOnChain = {
@@ -48,6 +55,7 @@ export async function GET() {
         inactivitySecs: Number(cfg.inactivity_secs),
         heartbeatNonce: Number(cfg.heartbeat_nonce),
         aliceNullifierSpent: aliceSpent,
+        yieldPositionBalance: String(yieldPos),
       };
     } catch {
       liveOnChain = null;

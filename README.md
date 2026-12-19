@@ -46,25 +46,27 @@ Long-horizon wealth continuity (10–30+ years) fails on standard smart contract
 
 ## Live Stellar Protocol 30 Testnet Deployment
 
-All 4 production contracts and 14 end-to-end lifecycle transactions are live and independently verifiable on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
+All **5 production contracts** and **15 end-to-end lifecycle transactions** are live and independently verifiable on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
 
 | Contract | Testnet Contract ID | Compiled WASM SHA-256 |
 | --- | --- | --- |
-| **AeonRegistry** (`CAP-85`) | [`CCER2E2PDHOF5CBGZ2C3CPJJ6QLXHEPR5Y3FT7R77CDOSLSEE2AB6FME`](https://stellar.expert/explorer/testnet/contract/CCER2E2PDHOF5CBGZ2C3CPJJ6QLXHEPR5Y3FT7R77CDOSLSEE2AB6FME) | `4ca1f188c91bd698aa2cc840d10d5e9589e9defcfaf77b36b5d94763660dab35` |
-| **AeonVault** (`ExternalRef`, live V1 → V2) | [`CBUE7NOD2QHNSWPRZ235KNFWMDK3UYCQCFBQV57JWWNAJMUMYYKWBNE2`](https://stellar.expert/explorer/testnet/contract/CBUE7NOD2QHNSWPRZ235KNFWMDK3UYCQCFBQV57JWWNAJMUMYYKWBNE2) | V1: `2da38f35...91bffe3b`<br>V2: `f258b071...1d67e304` |
-| **AeonYieldPool** (Blend v2.1 ABI) | [`CDTB3RGUOH6OCK4M5SPA5G5LRVTRKZIGRFZMGBGN4IS62JAWF5S6QUUH`](https://stellar.expert/explorer/testnet/contract/CDTB3RGUOH6OCK4M5SPA5G5LRVTRKZIGRFZMGBGN4IS62JAWF5S6QUUH) | `75211fe3d983188aa943608b236d734cc1f19ded2720818b2d1b10e8a90878ee` |
+| **AeonRegistry** (`CAP-85`) | [`CAXU54DTQFHXFGKIUQ2BRXASRGPGKGNCJOVGBZPY7CYC4MTYBDKMVV4A`](https://stellar.expert/explorer/testnet/contract/CAXU54DTQFHXFGKIUQ2BRXASRGPGKGNCJOVGBZPY7CYC4MTYBDKMVV4A) | `4ca1f188c91bd698aa2cc840d10d5e9589e9defcfaf77b36b5d94763660dab35` |
+| **AeonVault** (`ExternalRef`, live V1 → V2) | [`CDIXXNWLH7P6DOPQWUFR2HVKDCXXF2YBYWM62VQZCXJZ6GB5Z5RGVPHN`](https://stellar.expert/explorer/testnet/contract/CDIXXNWLH7P6DOPQWUFR2HVKDCXXF2YBYWM62VQZCXJZ6GB5Z5RGVPHN) | V1: `71c61a6b...4af8488f`<br>V2: `57c833a2...327ae6e1` |
+| **AeonYieldPool** (Blend v2.1 ABI) | [`CDCTY3OVYSZGY4N6CQZPFGPYYRTO25JF6FD2T5BLUJ26TQ7P4QX5U6TH`](https://stellar.expert/explorer/testnet/contract/CDCTY3OVYSZGY4N6CQZPFGPYYRTO25JF6FD2T5BLUJ26TQ7P4QX5U6TH) | `75211fe3d983188aa943608b236d734cc1f19ded2720818b2d1b10e8a90878ee` |
+| **Groth16Verifier** (Standalone BN254) | [`CB5WDLNVVHVQCA37363WECDXX7YMMZGH5XGPETVFYQS4D23BU3NKH3CS`](https://stellar.expert/explorer/testnet/contract/CB5WDLNVVHVQCA37363WECDXX7YMMZGH5XGPETVFYQS4D23BU3NKH3CS) | `d7671be45185d9c9ae5d71ac285150e53806b9265682768cfcbda18de80fe421` |
 | **Native XLM SAC** | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) | Built-in Testnet SAC |
 
 ### Key Verified Testnet Transactions
 
 | Milestone | Transaction Hash | Result |
 | --- | --- | --- |
-| Deploy `ExternalRef` Vault (V1) | [`de3b4ce1...594c073d`](https://stellar.expert/explorer/testnet/tx/de3b4ce1ed2bd3a5ae96a6da87e5f2ca7fb1af0d98e491a5f51d96fd594c073d) | Vault bound to `AeonRegistry` track (`version = 1`) |
-| Supply 5 XLM to Yield Pool | [`7a48d478...f324dd86`](https://stellar.expert/explorer/testnet/tx/7a48d478ddb44128f1de4362bb6b0aa498d36e9c2e11860fd9ecb7a6f324dd86) | Vault supplies tokens via `authorize_as_current_contract` |
-| Seal Hidden Beneficiary Root | [`afa2bd4c...e6f7f745`](https://stellar.expert/explorer/testnet/tx/afa2bd4cc83b1f81e506a428dfb5bf13b6dec26cc3962abf903230dbe6f7f745) | 32-byte Poseidon root sealed (`0x0ac13683...`) |
-| `secp256r1` Passkey Heartbeat | [`6156d959...09bce6d9`](https://stellar.expert/explorer/testnet/tx/6156d95992a6c0a2adde3c64aecae82d35cd3e365b939edf2062232b09bce6d9) | P-256 signature verified; monotonic nonce incremented |
-| Atomic `CAP-85` V1 → V2 Upgrade | [`2d451369...2da71b61`](https://stellar.expert/explorer/testnet/tx/2d451369f840840b64858016c3560bb725ded76c4d83018b622dd99b2da71b61) | Vault flipped to `v2`; `CAP-86` read `guardian_delay_secs = null` |
-| Live BN254 Groth16 + `ML-DSA-65` Claim | [`00fcb119...dae525b1`](https://stellar.expert/explorer/testnet/tx/00fcb1192dba3debba518a8a393c6c0bb06aa6dc7825626b4e1e1cd8dae525b1) | **60,000,001 stroops** paid (60% of 10 XLM + yield unwind); fee **0.0128227 XLM** (Ledger `6330472`) |
+| Deploy Standalone `Groth16Verifier` | [`c4b89f1d...4ca2ba58`](https://stellar.expert/explorer/testnet/tx/c4b89f1de39800d8492c6e15f9b9e4a9430fe93c9f77d65b04b9ee0b4ca2ba58) | Live BN254 Groth16 verifier for RPC & on-chain proofs |
+| Deploy `ExternalRef` Vault (V1) | [`b7c5a079...ecfb3615`](https://stellar.expert/explorer/testnet/tx/b7c5a079642bcfa0b5236930d07136f0c6b1393e38bbf338cc32e93ecfb3615f) | Vault bound to `AeonRegistry` track (`version = 1`), VK curve-checked |
+| Supply 5 XLM to Yield Pool | [`12cc2d0f...a0deda5b`](https://stellar.expert/explorer/testnet/tx/12cc2d0fca1d696b46a92269dd1c0d259402f8b13bbd4f2226447c72a0deda5b) | Vault supplies tokens via `authorize_as_current_contract` |
+| Seal Hidden Beneficiary Root | [`6a5875e0...039a40b`](https://stellar.expert/explorer/testnet/tx/6a5875e03cb4f951929d1abc885bf866c5643f454dd34600e32cce35a039a40b) | 32-byte Poseidon root sealed (`0x2a859395...`) |
+| `secp256r1` Passkey Heartbeat | [`1a1d95e7...f2e13ea`](https://stellar.expert/explorer/testnet/tx/1a1d95e7f1785d3bf02fe66d9e889d267a4ec3c286fe0aa401b1ddefff2e13ea) | P-256 signature verified; monotonic nonce incremented |
+| Atomic `CAP-85` V1 → V2 Upgrade | [`322f0220...45fbf356`](https://stellar.expert/explorer/testnet/tx/322f02201a4aef33697ac91907a0b5b5ea0f1d874917dbb6b972a90e45fbf356) | Vault flipped to `v2`; `CAP-86` read `guardian_delay_secs = null` |
+| Live BN254 Groth16 + `ML-DSA-65` Claim | [`aa813cbe...31dd178f`](https://stellar.expert/explorer/testnet/tx/aa813cbebfc1631fca60593168c9488885acca1184abc78c71498dc31dd178fa) | **60,000,002 stroops** paid (60% of 10 XLM + yield unwind); yield pos = `0`; fee **0.0128450 XLM** (Ledger `6330764`) |
 
 Live Testnet negative simulations also confirmed fail-closed rejection:
 - Double-claim replay rejected: `HostError: Error(Contract, #9)` (`NullifierAlreadySpent`)
@@ -93,43 +95,39 @@ Measured directly on Soroban Protocol 30 (`soroban-sdk 30.1.0`) host budget mete
 - **Rust** toolchain with `wasm32v1-none` target (`rustup target add wasm32v1-none`)
 - **Stellar CLI** `>= 30.1.0` (`brew install stellar-cli` or `cargo install stellar-cli`)
 
-### 1. Install Dependencies
+### 1. Install Dependencies & Run Complete End-to-End Verification (1 Command)
 
 ```bash
 pnpm install
-```
-
-### 2. Build Contracts & Run Full Verification Suite (1 Command)
-
-```bash
-pnpm contracts:build
 pnpm verify
 ```
 
-`pnpm verify` runs all four layers end-to-end:
-1. `pnpm contracts:test` — **30 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, security hardening)
-2. `pnpm sdk:test` — TypeScript strict typecheck + real `ML-DSA-65` + `BN254` Groth16 + `secp256r1` tests
-3. `pnpm web:build` — Next.js 15 typecheck and production build
-4. `pnpm verify:testnet` — Live read-only RPC verification against our deployed Stellar Protocol 30 Testnet contracts
+`pnpm verify` is 100% self-contained from a fresh clone and runs all 5 layers end-to-end:
+1. `pnpm contracts:build` — Compiles all 5 optimized `wasm32v1-none` Soroban contracts
+2. `pnpm contracts:test` — **31 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, VK curve checks, timelock-bypass & yield-detach guards)
+3. `pnpm sdk:test` — TypeScript strict typecheck + **3 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
+4. `pnpm web:build` — Next.js 15 typecheck and production build
+5. `pnpm verify:testnet` — Live read-only RPC verification against all 5 deployed Stellar Protocol 30 Testnet contracts (including yield pool `position_balance == 0`, registry V2 track hash parity, and live `Groth16Verifier::verify` BN254 pairing check)
 
-### 3. Launch the AEON Web Studio (Local UI & Printable Quantum Heir Seal QR Studio)
+### 2. Launch the AEON Web Studio (Local UI, Printable QR Seals & Live Testnet RPC Lab)
 
 ```bash
 pnpm web:dev
 ```
 
 Open `http://localhost:3000` to:
-- Inspect live Stellar Testnet contract state and all 14 verified Testnet transactions
-- Build custom beneficiary splits (up to 16 heirs), compute the 32-byte Poseidon Merkle root, and print offline **Quantum Heir Seal** QR cards
-- Generate live BN254 Groth16 proofs + 3,309-byte FIPS-204 ML-DSA-65 signatures and run a **1-Bit Tamper Attack** simulation
+- **Tab 1 — Live Testnet Vault:** Inspect live Stellar Testnet contract state, yield unwind status (`0 stroops`), and all 15 verified transactions
+- **Tab 2 — Quantum Heir Seal QR Studio:** Build custom beneficiary splits (summing to 10,000 bps), compute the 32-byte Poseidon Merkle root, print offline **Quantum Heir Seal** QR cards, and copy/load the compact QR payload
+- **Tab 3 — ZK + ML-DSA-65 Claim Lab:** Paste either a full `HeirSeal` or scanned compact QR payload, sign the exact 137-byte Soroban XDR canonical `claim_message` with ML-DSA-65, verify the freshly generated BN254 Groth16 proof directly against the **live Stellar Protocol 30 Testnet `Groth16Verifier` contract via RPC**, and run a **1-Bit Tamper Attack**
+- **Tab 4 — Governance, WebAuthn Passkey & Honesty:** Register a real hardware/platform browser `secp256r1` passkey (`ES256`) and extract Soroban's exact 65-byte uncompressed pubkey & 64-byte low-S signature
 
-### 4. Re-Run a Fresh Live Testnet Deployment (Optional)
+### 3. Re-Run a Fresh Live Testnet Deployment (Optional)
 
 ```bash
 pnpm demo:testnet
 ```
 
-Funds fresh Testnet accounts via Friendbot, uploads all 4 compiled WASMs, deploys `AeonRegistry`, `AeonYieldPool`, and a `CAP-85` `ExternalRef` vault, runs a `secp256r1` passkey heartbeat, executes an atomic V1 → V2 upgrade, claims 60% with a fresh Groth16 + ML-DSA-65 proof, verifies replay & tamper rejection, and updates `deployments/testnet-latest.json`.
+Funds fresh Testnet accounts via Friendbot, uploads all 5 compiled WASMs, deploys `AeonRegistry`, `AeonYieldPool`, standalone `Groth16Verifier`, and a `CAP-85` `ExternalRef` vault, asserts byte-for-byte SDK/contract XDR parity, runs a `secp256r1` passkey heartbeat, executes an atomic V1 → V2 upgrade, claims 60% with a fresh Groth16 + ML-DSA-65 proof, verifies replay & tamper rejection, and updates `deployments/testnet-latest.json`.
 
 ---
 
@@ -147,8 +145,8 @@ aeon/
 │   ├── aeon-registry/                # Governed CAP-85 ExternalRef fleet registry (timelock + guardian veto/rollback)
 │   ├── yield-adapter/                # Blend v2.1-compatible submit() ABI yield pool for Testnet & local tests
 │   └── p30-spike/                    # Protocol 30 CAP-85/86/87 & BN254 host benchmark suite
-├── packages/sdk/                     # @aeon/sdk: ML-DSA-65, Poseidon Merkle, Groth16 prover, secp256r1, Soroban RPC
-├── apps/web/                         # Next.js 15 AEON Studio & Printable Quantum Heir Seal QR generator
+├── packages/sdk/                     # @aeon/sdk: ML-DSA-65, Poseidon Merkle, QR expand, XDR builders, Groth16, RPC
+├── apps/web/                         # Next.js 15 AEON Studio, QR Seal Generator, Live Testnet RPC Lab & WebAuthn Lab
 ├── deployments/testnet-latest.json   # Verified live Stellar Protocol 30 Testnet contract IDs, WASMs & tx hashes
 ├── SECURITY.md                       # Threat model, audit fixes, and cryptographic assumptions
 └── AGENTS.md                         # Concise factual verification guide for automated runners
@@ -162,8 +160,8 @@ aeon/
 | --- | --- | --- |
 | Soroban Contracts (`AeonVault` V1/V2, `AeonRegistry`, `Groth16Verifier`) | **Live on Stellar Protocol 30 Testnet** | Full `CAP-85`, `CAP-86`, `CAP-87`, `secp256r1`, and `BN254` execution verified on-chain. Requires formal external audit before Mainnet. |
 | Yield Integration (`AeonYieldPool`) | **Blend v2.1-compatible ABI pool on Testnet** | Implements exact Blend v2.1 `submit(from, spender, to, Vec<Request>)` ABI (`0 = Supply`, `1 = Withdraw`) with real accrued yield & automatic unwind on `claim_estate`. Point `set_yield_adapter` to an audited Blend v2.1 Mainnet pool in production. |
-| Groth16 Trusted Setup (`aeon_heir_final.zkey`) | **Local deterministic dev Powers-of-Tau** | Sufficient for Testnet verification and reproducibility. Production deployment requires a multi-party ceremony (e.g., Perpetual Powers of Tau + circuit-specific Phase 2). |
-| Outer Stellar Transaction Envelope | **Classic Ed25519 fee-payer envelope** | Soroban verifies the heir's `ML-DSA-65` (`CAP-87`) signature inside `claim_estate`, binding `(vault, recipient, nullifier, share_bps)`. The outer transaction fee-payer still uses standard Stellar Ed25519 accounts until native protocol-level PQ accounts exist; any relayer can submit the outer tx without being able to redirect funds. |
+| Groth16 Trusted Setup (`aeon_heir_final.zkey`) | **Local deterministic dev Powers-of-Tau** | Sufficient for Testnet verification and reproducibility. Production deployment requires a multi-party ceremony (Perpetual Powers of Tau + circuit-specific Phase 2). |
+| Outer Stellar Transaction Envelope | **Classic Ed25519 fee-payer envelope** | Soroban verifies the heir's `ML-DSA-65` (`CAP-87`) signature inside `claim_estate`, binding `(vault, recipient, nullifier, share_bps)`. The outer transaction fee-payer uses standard Stellar Ed25519 accounts until native protocol-level PQ accounts exist; any relayer can submit the outer tx without being able to redirect funds. |
 | `CAP-88` Sub-Second `closeTimeMs` | **Off-chain ledger header XDR telemetry** | Soroban `env.ledger().timestamp()` exposes whole seconds (`closeTimeMs / 1000`). On-chain inactivity timers operate in whole seconds; `closeTimeMs` is read off-chain from ledger headers for audit receipts. |
 
 ---

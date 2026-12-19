@@ -17,6 +17,8 @@ import {
   TESTNET_PASSPHRASE,
   TESTNET_RPC_URL,
   addressScVal,
+  buildCanonicalClaimMessage,
+  buildCanonicalHeartbeatDigest,
   bytesScVal,
   createPasskeyKeypair,
   fundFriendbot,
@@ -125,18 +127,21 @@ async function main() {
   const v2Wasm = readFileSync(path.join(WASM_DIR, 'aeon_vault_v2.wasm'));
   const regWasm = readFileSync(path.join(WASM_DIR, 'aeon_registry.wasm'));
   const yieldWasm = readFileSync(path.join(WASM_DIR, 'aeon_yield_adapter.wasm'));
+  const verifierWasm = readFileSync(path.join(WASM_DIR, 'aeon_groth16_verifier.wasm'));
 
   const upV1 = await uploadWasm(server, owner, v1Wasm);
   const upV2 = await uploadWasm(server, owner, v2Wasm);
   const upReg = await uploadWasm(server, owner, regWasm);
   const upYield = await uploadWasm(server, owner, yieldWasm);
+  const upVerifier = await uploadWasm(server, owner, verifierWasm);
 
-  console.log(`   AeonVault V1 WASM:   ${upV1.wasmHashHex}`);
-  console.log(`   AeonVault V2 WASM:   ${upV2.wasmHashHex}`);
-  console.log(`   AeonRegistry WASM:   ${upReg.wasmHashHex}`);
-  console.log(`   AeonYieldPool WASM:  ${upYield.wasmHashHex}\n`);
+  console.log(`   AeonVault V1 WASM:      ${upV1.wasmHashHex}`);
+  console.log(`   AeonVault V2 WASM:      ${upV2.wasmHashHex}`);
+  console.log(`   AeonRegistry WASM:      ${upReg.wasmHashHex}`);
+  console.log(`   AeonYieldPool WASM:     ${upYield.wasmHashHex}`);
+  console.log(`   Groth16Verifier WASM:   ${upVerifier.wasmHashHex}\n`);
 
-  console.log('3) Deploying AeonRegistry (CAP-85) & AeonYieldPool (Blend v2.1 ABI)...');
+  console.log('3) Deploying AeonRegistry (CAP-85), AeonYieldPool & standalone Groth16Verifier...');
   const regDeploy = await deployContractFromWasmHash(server, owner, upReg.wasmHashHex, [
     addressScVal(owner.publicKey()),
     addressScVal(guardian.publicKey()),
@@ -147,8 +152,15 @@ async function main() {
     addressScVal(nativeXlmSac),
     u32ScVal(500),
   ]);
-  console.log(`   AeonRegistry:  ${regDeploy.contractId} (tx: ${regDeploy.hash})`);
-  console.log(`   AeonYieldPool: ${yieldDeploy.contractId} (tx: ${yieldDeploy.hash})`);
+  const verifierDeploy = await deployContractFromWasmHash(
+    server,
+    owner,
+    upVerifier.wasmHashHex,
+    [],
+  );
+  console.log(`   AeonRegistry:    ${regDeploy.contractId} (tx: ${regDeploy.hash})`);
+  console.log(`   AeonYieldPool:   ${yieldDeploy.contractId} (tx: ${yieldDeploy.hash})`);
+  console.log(`   Groth16Verifier: ${verifierDeploy.contractId} (tx: ${verifierDeploy.hash})`);
 
   const trackTag = 'aeon-vault-stable';
   const txRegTrack = await invokeContract(server, owner, regDeploy.contractId, 'register_track', [
@@ -222,6 +234,10 @@ async function main() {
     vaultId,
     'heartbeat_digest',
   );
+  const localHbDigest = buildCanonicalHeartbeatDigest(vaultId, 0);
+  if (!Buffer.from(digestBuf).equals(Buffer.from(localHbDigest))) {
+    throw new Error('SDK buildCanonicalHeartbeatDigest mismatch with on-chain heartbeat_digest!');
+  }
   const p256Sig = signPasskeyDigest(passkey.secretHex, Uint8Array.from(digestBuf));
   const txPasskey = await invokeContract(server, owner, vaultId, 'heartbeat_passkey', [
     bytesScVal(p256Sig),
@@ -287,6 +303,15 @@ async function main() {
       u32ScVal(aliceSeal.shareBps),
     ],
   );
+  const localClaimMsg = buildCanonicalClaimMessage(
+    vaultId,
+    alice.publicKey(),
+    aliceSeal.nullifierHex,
+    aliceSeal.shareBps,
+  );
+  if (!Buffer.from(claimMsgBuf).equals(Buffer.from(localClaimMsg))) {
+    throw new Error('SDK buildCanonicalClaimMessage mismatch with on-chain claim_message!');
+  }
   const mldsaSig = signClaimWithSeal(aliceSeal, Uint8Array.from(claimMsgBuf));
   console.log(`   ML-DSA-65 signature generated (${mldsaSig.length} bytes)! Submitting live Testnet claim...`);
 
@@ -369,6 +394,7 @@ async function main() {
       aeonRegistry: regDeploy.contractId,
       aeonVault: vaultId,
       aeonYieldPool: yieldDeploy.contractId,
+      groth16Verifier: verifierDeploy.contractId,
       nativeXlmSac,
     },
     wasmHashes: {
@@ -376,6 +402,7 @@ async function main() {
       aeonVaultV2: upV2.wasmHashHex,
       aeonRegistry: upReg.wasmHashHex,
       aeonYieldPool: upYield.wasmHashHex,
+      groth16Verifier: upVerifier.wasmHashHex,
     },
     accounts: {
       owner: owner.publicKey(),
@@ -387,6 +414,7 @@ async function main() {
     transactions: {
       deployRegistry: regDeploy.hash,
       deployYieldPool: yieldDeploy.hash,
+      deployGroth16Verifier: verifierDeploy.hash,
       registerTrack: txRegTrack.hash,
       fundYieldReserve: txFundReserve.hash,
       deployVault: txDeployVault.hash,
