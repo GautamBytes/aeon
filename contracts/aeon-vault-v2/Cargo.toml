@@ -1,0 +1,15 @@
+[package]
+name = "aeon-vault-v2"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+aeon-groth16-verifier = { path = "../groth16-verifier", default-features = false }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

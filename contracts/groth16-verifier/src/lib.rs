@@ -1,6 +1,8 @@
 #![no_std]
+#[cfg(feature = "contract")]
+use soroban_sdk::{contract, contractimpl};
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype,
+    contracterror, contracttype,
     crypto::bn254::{Bn254Fr, Bn254G1Affine, Bn254G2Affine},
     vec, Env, Vec,
 };

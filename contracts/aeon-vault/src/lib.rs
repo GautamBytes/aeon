@@ -3,7 +3,7 @@ use aeon_groth16_verifier::{verify_groth16, Groth16Proof, VerificationKey};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype,
     crypto::bn254::Bn254Fr,
-    token, vec, xdr::ToXdr, Address, Bytes, BytesN, Env, U256,
+    token, vec, xdr::ToXdr, Address, Bytes, BytesN, ContractExecutable, Env, U256,
 };
 
 /// Domain separation context for Protocol 30 CAP-87 ML-DSA-65 heir claim signatures.
@@ -377,6 +377,18 @@ impl AeonVault {
         cfg.owner.require_auth();
         cfg.passkey_pk = passkey_pk;
         save_config(&env, &cfg);
+        Ok(())
+    }
+
+    /// Owner opts out of shared CAP-85 fleet upgrades by pinning this vault to a fixed Wasm hash.
+    pub fn pin_to_wasm(env: Env, wasm_hash: BytesN<32>) -> Result<(), VaultError> {
+        let cfg = load_config(&env);
+        if cfg.estate_unlocked {
+            return Err(VaultError::EstateAlreadyUnlocked);
+        }
+        cfg.owner.require_auth();
+        env.deployer()
+            .update_current_contract(ContractExecutable::Wasm(wasm_hash));
         Ok(())
     }
 

@@ -21,6 +21,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "aeon-registry"
+version = "0.1.0"
+dependencies = [
+ "aeon-groth16-verifier",
+ "aeon-vault",
+ "aeon-vault-v2",
+ "hex",
+ "ml-dsa",
+ "serde",
+ "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "aeon-vault"
 version = "0.1.0"
 dependencies = [
@@ -30,6 +44,14 @@ dependencies = [
  "p256",
  "serde",
  "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "aeon-vault-v2"
+version = "0.2.0"
+dependencies = [
+ "aeon-groth16-verifier",
  "soroban-sdk",
 ]
 
