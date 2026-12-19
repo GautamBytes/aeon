@@ -39,6 +39,7 @@ name = "aeon-vault"
 version = "0.1.0"
 dependencies = [
  "aeon-groth16-verifier",
+ "aeon-yield-adapter",
  "hex",
  "ml-dsa",
  "p256",
@@ -52,6 +53,14 @@ name = "aeon-vault-v2"
 version = "0.2.0"
 dependencies = [
  "aeon-groth16-verifier",
+ "aeon-yield-adapter",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "aeon-yield-adapter"
+version = "0.1.0"
+dependencies = [
  "soroban-sdk",
 ]
 

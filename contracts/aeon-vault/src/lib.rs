@@ -1,9 +1,13 @@
 #![no_std]
 use aeon_groth16_verifier::{verify_groth16, Groth16Proof, VerificationKey};
+use aeon_yield_adapter::{
+    BlendPoolClient, BlendRequest, BLEND_REQUEST_SUPPLY, BLEND_REQUEST_WITHDRAW,
+};
 use soroban_sdk::{
+    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contracterror, contractevent, contractimpl, contracttype,
     crypto::bn254::Bn254Fr,
-    token, vec, xdr::ToXdr, Address, Bytes, BytesN, ContractExecutable, Env, U256,
+    token, vec, xdr::ToXdr, Address, Bytes, BytesN, ContractExecutable, Env, IntoVal, Symbol, U256,
 };
 
 /// Domain separation context for Protocol 30 CAP-87 ML-DSA-65 heir claim signatures.
@@ -62,6 +66,7 @@ pub enum VaultError {
     InvalidZkProof = 11,
     PasskeyNotConfigured = 12,
     InsufficientVaultBalance = 13,
+    YieldAdapterNotConfigured = 14,
 }
 
 #[contractevent]
@@ -408,6 +413,110 @@ impl AeonVault {
         Ok(())
     }
 
+    /// Configures a Blend v2.1-compatible yield adapter for idle estate USDC.
+    pub fn set_yield_adapter(env: Env, adapter: Option<Address>) -> Result<(), VaultError> {
+        let mut cfg = load_config(&env);
+        if cfg.estate_unlocked {
+            return Err(VaultError::EstateAlreadyUnlocked);
+        }
+        cfg.owner.require_auth();
+        cfg.yield_adapter = adapter;
+        save_config(&env, &cfg);
+        Ok(())
+    }
+
+    /// Supplies idle vault tokens into the configured Blend v2.1-compatible yield pool.
+    pub fn supply_to_yield(env: Env, amount: i128) -> Result<i128, VaultError> {
+        if amount <= 0 {
+            return Err(VaultError::InvalidAmount);
+        }
+        let mut cfg = load_config(&env);
+        if cfg.estate_unlocked {
+            return Err(VaultError::EstateAlreadyUnlocked);
+        }
+        cfg.owner.require_auth();
+        let adapter = cfg
+            .yield_adapter
+            .clone()
+            .ok_or(VaultError::YieldAdapterNotConfigured)?;
+
+        let self_addr = env.current_contract_address();
+        let token_client = token::Client::new(&env, &cfg.token);
+        if amount > token_client.balance(&self_addr) {
+            return Err(VaultError::InsufficientVaultBalance);
+        }
+
+        let pool = BlendPoolClient::new(&env, &adapter);
+        let reqs = vec![
+            &env,
+            BlendRequest {
+                request_type: BLEND_REQUEST_SUPPLY,
+                address: cfg.token.clone(),
+                amount,
+            },
+        ];
+        env.authorize_as_current_contract(vec![
+            &env,
+            InvokerContractAuthEntry::Contract(SubContractInvocation {
+                context: ContractContext {
+                    contract: cfg.token.clone(),
+                    fn_name: Symbol::new(&env, "transfer"),
+                    args: (self_addr.clone(), adapter.clone(), amount).into_val(&env),
+                },
+                sub_invocations: vec![&env],
+            }),
+        ]);
+        pool.submit(&self_addr, &self_addr, &self_addr, &reqs);
+
+        cfg.last_heartbeat = env.ledger().timestamp();
+        save_config(&env, &cfg);
+        Ok(pool.position_balance(&self_addr))
+    }
+
+    /// Recalls tokens (principal + accrued yield) from the yield pool back into the vault.
+    pub fn recall_from_yield(env: Env, amount: i128) -> Result<i128, VaultError> {
+        if amount <= 0 {
+            return Err(VaultError::InvalidAmount);
+        }
+        let mut cfg = load_config(&env);
+        if cfg.estate_unlocked {
+            return Err(VaultError::EstateAlreadyUnlocked);
+        }
+        cfg.owner.require_auth();
+        let adapter = cfg
+            .yield_adapter
+            .clone()
+            .ok_or(VaultError::YieldAdapterNotConfigured)?;
+
+        let self_addr = env.current_contract_address();
+        let pool = BlendPoolClient::new(&env, &adapter);
+        let reqs = vec![
+            &env,
+            BlendRequest {
+                request_type: BLEND_REQUEST_WITHDRAW,
+                address: cfg.token.clone(),
+                amount,
+            },
+        ];
+        pool.submit(&self_addr, &self_addr, &self_addr, &reqs);
+
+        cfg.last_heartbeat = env.ledger().timestamp();
+        save_config(&env, &cfg);
+        Ok(token::Client::new(&env, &cfg.token).balance(&self_addr))
+    }
+
+    /// Total estate value = liquid vault balance + active Blend yield position (principal + yield).
+    pub fn total_estate_value(env: Env) -> i128 {
+        let cfg = load_config(&env);
+        let self_addr = env.current_contract_address();
+        let liquid = token::Client::new(&env, &cfg.token).balance(&self_addr);
+        let deployed = match cfg.yield_adapter {
+            Some(adapter) => BlendPoolClient::new(&env, &adapter).position_balance(&self_addr),
+            None => 0,
+        };
+        liquid.saturating_add(deployed)
+    }
+
     /// Post-quantum + zero-knowledge heir claim after the owner's inactivity timeout elapses.
     ///
     /// Verifies BOTH:
@@ -490,12 +599,30 @@ impl AeonVault {
 
         let token_client = token::Client::new(&env, &cfg.token);
         let self_addr = env.current_contract_address();
-        let current_bal = token_client.balance(&self_addr);
 
+        // On first valid heir claim, automatically unwind any active Blend yield position
+        // so principal + accrued yield are included in `unlocked_snapshot_balance`.
         if !cfg.estate_unlocked {
+            if let Some(ref adapter) = cfg.yield_adapter {
+                let pool = BlendPoolClient::new(&env, adapter);
+                let yield_bal = pool.position_balance(&self_addr);
+                if yield_bal > 0 {
+                    let reqs = vec![
+                        &env,
+                        BlendRequest {
+                            request_type: BLEND_REQUEST_WITHDRAW,
+                            address: cfg.token.clone(),
+                            amount: yield_bal,
+                        },
+                    ];
+                    pool.submit(&self_addr, &self_addr, &self_addr, &reqs);
+                }
+            }
             cfg.estate_unlocked = true;
-            cfg.unlocked_snapshot_balance = current_bal;
+            cfg.unlocked_snapshot_balance = token_client.balance(&self_addr);
         }
+
+        let current_bal = token_client.balance(&self_addr);
 
         let raw_payout = cfg
             .unlocked_snapshot_balance

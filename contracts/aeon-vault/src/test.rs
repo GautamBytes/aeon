@@ -452,3 +452,52 @@ fn test_owner_withdraw_while_alive_resets_heartbeat() {
     assert_eq!(token_client.balance(&dest), 200_000);
     assert_eq!(client.seconds_until_unlock(), 60);
 }
+
+#[test]
+fn test_blend_yield_compounding_and_auto_unwind_on_heir_claim() {
+    use aeon_yield_adapter::{AeonYieldPool, AeonYieldPoolClient};
+
+    let env = Env::default();
+    let (client, vault_id, owner, token_client, sac_admin, fx, root) =
+        setup_vault(&env, 31_536_000, None); // 1-year inactivity window
+
+    // Deploy Blend v2.1-compatible AeonYieldPool at 5.00% APY (500 bps)
+    let pool_admin = Address::generate(&env);
+    let pool_id = env.register(
+        AeonYieldPool,
+        (pool_admin.clone(), token_client.address.clone(), 500u32),
+    );
+    let pool = AeonYieldPoolClient::new(&env, &pool_id);
+
+    // Sponsor backs the interest reserve with 1,000,000 stroops
+    sac_admin.mint(&pool_admin, &1_000_000);
+    pool.fund_yield_reserve(&pool_admin, &1_000_000);
+
+    // Owner deposits 10,000,000 stroops, seals beneficiaries, supplies 8,000,000 to yield
+    sac_admin.mint(&owner, &10_000_000);
+    client.deposit(&owner, &10_000_000);
+    client.seal_beneficiaries(&root);
+    client.set_yield_adapter(&Some(pool_id.clone()));
+    let supplied = client.supply_to_yield(&8_000_000);
+    assert_eq!(supplied, 8_000_000);
+    assert_eq!(token_client.balance(&vault_id), 2_000_000);
+
+    // Fast-forward exactly 1 full year -> 5% APY on 8,000,000 = 400,000 accrued yield!
+    env.ledger().with_mut(|l| l.timestamp += 31_536_000);
+    assert_eq!(client.total_estate_value(), 10_400_000);
+    assert!(client.is_unlocked_by_time());
+
+    // Heir #1 (Alice, 60%) claims -> vault AUTO-UNWINDS 8,400,000 from yield pool atomically!
+    let alice = Address::generate(&env);
+    let h1 = &fx.heirs[0];
+    let n1 = decode_32(&env, &h1.nullifier_hex);
+    let (pk1, sig1) = heir_sign_claim(&env, &client, h1, &alice, &n1, h1.share_bps);
+    let p1 = heir_proof(&env, h1);
+
+    let payout1 = client.claim_estate(&alice, &h1.share_bps, &n1, &pk1, &sig1, &p1);
+    // 60% of 10,400,000 (principal + accrued yield) = 6,240,000!
+    assert_eq!(payout1, 6_240_000);
+    assert_eq!(token_client.balance(&alice), 6_240_000);
+    assert_eq!(pool.position_balance(&vault_id), 0);
+    assert_eq!(token_client.balance(&vault_id), 4_160_000);
+}

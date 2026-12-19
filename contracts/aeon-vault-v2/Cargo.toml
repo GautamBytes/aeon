@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 soroban-sdk = { workspace = true }
 aeon-groth16-verifier = { path = "../groth16-verifier", default-features = false }
+aeon-yield-adapter = { path = "../yield-adapter", default-features = false }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
