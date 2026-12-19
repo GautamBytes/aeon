@@ -1,0 +1,74 @@
+{
+  "network": "testnet",
+  "protocol": "Protocol 30 (Bell)",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "deployedAt": "2026-12-19T10:16:05.570Z",
+  "contracts": {
+    "aeonRegistry": "CBXTXINXY2AWWFH6L5R2Z5JENXY2IBHU2YDQRUUPSZPQARSWY3IRJBZU",
+    "aeonVault": "CDVW3FRPSZRQEY7MMRI7WWEYCUEO5PUJV67EI5Q4EM53ESQGXIJRTIN5",
+    "aeonYieldPool": "CCKKZAAHPVQUSD26BCXT53SZ3FYAZXLJYKWXJWRU5CPJBRKZAKYEDJ2M",
+    "nativeXlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "wasmHashes": {
+    "aeonVaultV1": "16959c08ec038fe4f52fa36de6ab58a6e3abe8321985d9805f4dfe1c91b69c52",
+    "aeonVaultV2": "77c7a0c27595ad5a6921ffa31a316584e521c9f0c806a3ce515462566bd91751",
+    "aeonRegistry": "8ebfb70a16d5198ab888693094197bad63edf1159d88a8f89737b184e11cd53e",
+    "aeonYieldPool": "75211fe3d983188aa943608b236d734cc1f19ded2720818b2d1b10e8a90878ee"
+  },
+  "accounts": {
+    "owner": "GBTFEMI3N6Z5HNWQGNMZKFKT73QXJRGFRXMLO5WMEQGI6SMMLDLJKKMQ",
+    "guardian": "GBAC3JZDR5HZ3C65IEXOU2KXVBLB2FJ7QX5QCIMNUQB6FVIQEYNG566J",
+    "aliceHeir": "GA7JFRUDNA3YWUABBUAXFQ2GSLRNPSMM52OCTA7UAKPWQZA3M4PD5XGM",
+    "bobHeir": "GD4AZ5JYZWTC6UPHHOJT3UGAZRPHQMAFQU24G3HBU25KRYAOH4BFGCYK"
+  },
+  "beneficiaryRootHex": "09627dd5bbb5b2e770593b15fa6d5ab5c3af9f0a9ae10ccc4059a8f2faf125a7",
+  "transactions": {
+    "deployRegistry": "932051bce440f43e1cb1fd16f3c701a71b38ce0424ced4a0bd72d19b96a04bbc",
+    "deployYieldPool": "96bcbefa0ed8e7c1be4ed909f628f049aab9386ff34e811ba21458953079a652",
+    "registerTrack": "e686178cdbbec2c7bec186429c8c546c1c3bba35ee066ae8b543a6ec9e219b88",
+    "fundYieldReserve": "60bb3ebc97fcfae4ec766710de7a1850a4eda372d78c39ace71a62d1a46e6054",
+    "deployVault": "28731ec5e2c7fd4c0edf9c78b836df11676c3e2071c130bea448b9010cb527b7",
+    "deposit": "33a00479289c66bc00f29b49022c45784e704d807db37062fd46bc7db4909187",
+    "setYieldAdapter": "16dc9ddbcf27edc06e396168f30db13ea61e63fd4d9060b1fd80736e07d746d7",
+    "supplyToYield": "81cf0612e6aa0efff2969f068aa1dd692dc4bae7dce7924ec7ebe6826660a669",
+    "sealBeneficiaries": "c669618a6bcc807da91cb8a772b9de85059b76e24300662e7f8c0ea59dd22630",
+    "passkeyHeartbeat": "0971c7696f01041657c7006398857d89888e8f86674be39fa00d20da7c4f11fa",
+    "proposeUpgradeV2": "61d56de6281b972f84a66244405d9030dbeb7afeb57f358f1c917f71ada5ec6b",
+    "executeUpgradeV2": "fdcde98f094c097be0c4947e817fb3a2e10ac0eae71a0b7ee095978439a26e56",
+    "setGuardianDelayV2": "60f0ec3c5e166fc55f07139c64dfe7b2324c0bfe3a3af642c99f8a058222debe",
+    "claimEstateAlice": "faeb68953e18b9401b8311919239a9049038100c95cc4c4092c46246a2708306"
+  },
+  "metrics": {
+    "groth16ProveMs": 269,
+    "alicePayoutStroops": "60000001",
+    "claimFeeStroops": "128167",
+    "claimLedger": 6330341,
+    "claimCloseTimeMs": 1797675360000,
+    "upgradeCloseTimeMs": 1797675350000,
+    "replayRejected": true,
+    "tamperedSigRejected": true
+  },
+  "demoSeals": [
+    {
+      "label": "Alice (Primary Heir — 60%)",
+      "shareBps": 6000,
+      "nullifierHex": "16a543cb2d1a8f4c24a5e77d943ae0150ebf2cc5c7f26bfd0efcc7cc7dbaf74f",
+      "merkleRootHex": "09627dd5bbb5b2e770593b15fa6d5ab5c3af9f0a9ae10ccc4059a8f2faf125a7",
+      "pkPreviewHex": "f1b39efcd1553652e87ca16267fc4d74..."
+    },
+    {
+      "label": "Bob (Secondary Heir — 25%)",
+      "shareBps": 2500,
+      "nullifierHex": "0806acdaa4e810a91002fabd9f4a5cb843f290e3fdc91d5d4a045d773ecfb78a",
+      "merkleRootHex": "09627dd5bbb5b2e770593b15fa6d5ab5c3af9f0a9ae10ccc4059a8f2faf125a7",
+      "pkPreviewHex": "41195e1d1be64e040dba34d1e5c89a2e..."
+    },
+    {
+      "label": "Carol (Trust Reserve — 15%)",
+      "shareBps": 1500,
+      "nullifierHex": "0047c357166223f67a51a661c87b4e5ce61a6205128d4d53c031ad158661eaed",
+      "merkleRootHex": "09627dd5bbb5b2e770593b15fa6d5ab5c3af9f0a9ae10ccc4059a8f2faf125a7",
+      "pkPreviewHex": "34cc191b832f70b5b87b10f2361876b8..."
+    }
+  ]
+}

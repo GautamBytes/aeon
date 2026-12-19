@@ -9,7 +9,9 @@
   },
   "scripts": {
     "test": "node --test src/sdk.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo:testnet": "node scripts/demo_testnet.ts",
+    "verify:testnet": "node scripts/verify_testnet.ts"
   },
   "dependencies": {
     "@noble/curves": "^1.9.7",

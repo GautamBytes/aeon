@@ -9,6 +9,10 @@
   },
   "scripts": {
     "contracts:test": "cargo test --workspace",
-    "contracts:build": "stellar contract build"
+    "contracts:build": "stellar contract build --package aeon-groth16-verifier && stellar contract build --package aeon-yield-adapter && stellar contract build --package aeon-vault && stellar contract build --package aeon-vault-v2 && stellar contract build --package aeon-registry",
+    "sdk:test": "pnpm --filter @aeon/sdk typecheck && pnpm --filter @aeon/sdk test",
+    "demo:testnet": "pnpm --filter @aeon/sdk demo:testnet",
+    "verify:testnet": "pnpm --filter @aeon/sdk verify:testnet",
+    "verify": "pnpm contracts:test && pnpm sdk:test && pnpm verify:testnet"
   }
 }
