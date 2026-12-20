@@ -3,18 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "next dev -p 3000 -H localhost",
     "build": "next build",
-    "start": "next start -p 3000",
+    "start": "next start -p 3000 -H localhost",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@aeon/sdk": "workspace:*",
+    "@noble/post-quantum": "0.5.4",
+    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/server": "^13.3.3",
     "@stellar/stellar-sdk": "^17.4.0",
+    "buffer": "^6.0.3",
+    "circomlibjs": "0.1.7",
     "next": "^15.3.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "snarkjs": "0.7.6",
+    "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

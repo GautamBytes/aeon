@@ -24,3 +24,4 @@ circuits/build/pot*.ptau
 *.tsbuildinfo
 .stellar/
 test_snapshots/
+output/verification/

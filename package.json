@@ -9,12 +9,17 @@
   },
   "scripts": {
     "contracts:test": "cargo test --workspace",
-    "contracts:build": "stellar contract build --package aeon-groth16-verifier && stellar contract build --package aeon-yield-adapter && stellar contract build --package aeon-vault && stellar contract build --package aeon-vault-v2 && stellar contract build --package aeon-registry",
+    "contracts:build": "stellar contract build --package aeon-p30-spike && stellar contract build --package aeon-groth16-verifier && stellar contract build --package aeon-yield-adapter && stellar contract build --package aeon-vault && stellar contract build --package aeon-vault-v2 && stellar contract build --package aeon-registry",
     "sdk:test": "pnpm --filter @aeon/sdk typecheck && pnpm --filter @aeon/sdk test",
     "demo:testnet": "pnpm --filter @aeon/sdk demo:testnet",
     "verify:testnet": "pnpm --filter @aeon/sdk verify:testnet",
     "web:dev": "pnpm --filter @aeon/web dev",
     "web:build": "pnpm --filter @aeon/web typecheck && pnpm --filter @aeon/web build",
-    "verify": "pnpm contracts:build && pnpm contracts:test && pnpm sdk:test && pnpm web:build && pnpm verify:testnet"
+    "verify": "pnpm verify:local && pnpm verify:testnet",
+    "verify:local": "sh scripts/verify-clean.sh",
+    "verify:browser": "node scripts/journey.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
   }
 }
