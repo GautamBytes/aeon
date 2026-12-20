@@ -8,8 +8,9 @@ import s from './Estate.module.css';
 import { Dashboard, type Status } from './Dashboard';
 import { connectFreighter, disconnectFreighter, freighterAddress, request } from '@/lib/wallet';
 import { payable, preview } from '@/lib/money';
-import { Courier, Mark, PostIcon } from './Post';
-import { Motion } from './Motion';
+import { Courier, PostIcon } from './Post';
+import { Navigation, Footer, Badge } from './Orbit';
+import { Friend } from './Friends';
 import { Guardian } from './Guardian';
 type Claim = Awaited<ReturnType<typeof import('@/lib/cards').prepareClaim>>;
 type Review = { proof: Claim; recipient: string; state: Status };
@@ -338,6 +339,19 @@ export function Estate() {
       clearTimeout(timer);
     };
   }, [review, paid, view, busy]);
+  useEffect(() => {
+    const selected = new URLSearchParams(location.search).get('view');
+    if (selected === 'owner' || selected === 'heir' || selected === 'guardian') {
+      go(selected);
+      window.history.replaceState(window.history.state, '', '/');
+    }
+  }, []);
+  const [drag, setDrag] = useState(false);
+  function importFile(file?: File) {
+    if (!file || lock.current) return;
+    changeQr('');
+    void run('Reading your card', async () => changeQr(await loadCard(file)));
+  }
   const activity = (
     <>
       {busy && (
@@ -354,37 +368,18 @@ export function Estate() {
   );
   return (
     <main className={s.app} data-home={view === 'welcome'}>
-      <header className={s.top}>
-        <button className={s.brand} onClick={() => move('welcome')} aria-label="AEON home">
-          <Mark />
-          aeon
-        </button>
-        <nav>
-          <button aria-pressed={view === 'owner'} onClick={() => move('owner')}>
-            My vault
-          </button>
-          <button aria-pressed={view === 'heir'} onClick={() => move('heir')}>
-            Claim a share
-          </button>
-          <button aria-pressed={view === 'guardian'} onClick={() => move('guardian')}>
-            Guardian
-          </button>
-          <a href="/lab" target="_blank" rel="noreferrer">
-            Evidence lab ↗
-          </a>
-        </nav>
+      <Navigation page={view} move={move}>
         <button
           title={
             plan || previous ? 'Save your cards and reload before switching wallets' : undefined
           }
-          className={s.wallet}
           disabled={!!busy || !!plan || !!previous}
           onClick={() => run('Switching wallet', changeWallet)}
         >
+          <Badge name="wallet" />
           {external ? 'Disconnect Freighter' : 'Connect Freighter'}
         </button>
-        <span className={s.chip}>Stellar Testnet</span>
-      </header>
+      </Navigation>
       {view === 'guardian' ? (
         <Guardian />
       ) : view === 'welcome' ? (
@@ -464,20 +459,31 @@ export function Estate() {
           </section>
         </>
       ) : (
-        <section key={view} className={s.grid}>
+        <section key={view} data-scene={view} data-phase={step} className={s.grid}>
           {view === 'owner' ? (
             <>
               <aside>
-                <PostIcon index={step === 1 ? 2 : step === 2 ? 0 : 1} />
                 <small>Owner · Step {step} of 4</small>
                 <h2>My vault</h2>
-                {['Open a vault', 'Add test XLM', 'Choose heirs', 'Keep in touch'].map(
-                  (text, i) => (
-                    <p data-step={i} key={text} className={step === i + 1 ? s.active : ''}>
-                      {step > i + 1 ? '✓' : i + 1} · {text}
-                    </p>
-                  ),
-                )}
+                <div className={s.friend} key={step}>
+                  <Friend
+                    kind={
+                      step === 1 ? 'clock' : step === 2 ? 'coins' : step === 3 ? 'mail' : 'safe'
+                    }
+                  />
+                </div>
+                <ol className={s.progress} aria-label="Vault setup">
+                  {['Open vault', 'Fund it', 'Set shares', 'Check in'].map((text, i) => (
+                    <li
+                      key={text}
+                      aria-current={step === i + 1 ? 'step' : undefined}
+                      data-done={step > i + 1}
+                    >
+                      <span>{step > i + 1 ? '✓' : i + 1}</span>
+                      {text}
+                    </li>
+                  ))}
+                </ol>
                 {account && (
                   <details>
                     <summary>{external ? 'Freighter' : 'Test wallet'}</summary>
@@ -507,7 +513,7 @@ export function Estate() {
                   </a>
                 ))}
               </aside>
-              <article>
+              <article key={view === 'owner' ? step : paid ? 'paid' : 'claim'}>
                 <fieldset disabled={!!busy}>
                   {step === 1 && (
                     <>
@@ -522,6 +528,45 @@ export function Estate() {
                           </button>
                         </div>
                       )}
+                      <h2>When can heirs claim?</h2>
+                      <p>
+                        Sealing your plan starts the clock. Each check-in restarts it. Once the
+                        window closes, a claim can happen immediately.
+                      </p>
+                      <div
+                        className={s.durations}
+                        role="group"
+                        aria-label="Time without a check-in"
+                      >
+                        {(
+                          [
+                            [20, '20 sec', 'Quick test'],
+                            [60, '1 min', 'Guided demo'],
+                            [300, '5 min', 'Take it slow'],
+                          ] as const
+                        ).map(([value, time, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={seconds === value}
+                            onClick={() => setSeconds(value)}
+                          >
+                            <Badge name="time" />
+                            <strong>{time}</strong>
+                            <span>{label}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <p className={s.tip}>
+                        {external
+                          ? 'Confirm transactions in your funded Freighter Testnet wallet.'
+                          : 'Friendbot provides free test XLM. This temporary wallet lasts two hours or until the server stops. For access on another device, connect Freighter.'}
+                      </p>
+                      <button
+                        onClick={() => run('Funding a test account and opening your vault', create)}
+                      >
+                        Open Testnet vault <span aria-hidden="true">↗</span>
+                      </button>
                       <details className={s.panel}>
                         <summary>Find a vault by public ID</summary>
                         <label>
@@ -540,47 +585,37 @@ export function Estate() {
                           only during the same active session.
                         </p>
                       </details>
-                      <h2>When can heirs claim?</h2>
-                      <p>
-                        Sealing your plan starts the clock. Each check-in restarts it. Once the
-                        window closes, a claim can happen immediately.
-                      </p>
-                      <label>
-                        Time without a check-in
-                        <select
-                          value={seconds}
-                          onChange={(e) => setSeconds(Number(e.target.value))}
-                        >
-                          <option value={60}>1 minute · guided demo</option>
-                          <option value={20}>20 seconds · quick test</option>
-                          <option value={300}>5 minutes</option>
-                        </select>
-                      </label>
-                      <p>
-                        {external
-                          ? 'Freighter will ask you to sign with your funded Stellar Testnet account.'
-                          : 'Friendbot funds a disposable Testnet account. You can resume here until the local server stops or two hours pass. Use Freighter for access across devices.'}
-                      </p>
-                      <button
-                        onClick={() => run('Funding a test account and opening your vault', create)}
-                      >
-                        Open Testnet vault
-                      </button>
                     </>
                   )}
                   {step === 2 && (
                     <>
                       <small>02 / Funding</small>
                       <h2>Add test XLM</h2>
-                      <p>Transfer from your disposable wallet. Only use test tokens here.</p>
+                      <p>
+                        Choose an amount from your {external ? 'Freighter' : 'temporary'} Testnet
+                        wallet.
+                      </p>
                       <label>
                         Amount in XLM
                         <input
+                          className={s.money}
                           inputMode="decimal"
                           value={amount}
                           onChange={(e) => setAmount(e.target.value)}
                         />
                       </label>
+                      <div className={s.amounts}>
+                        {['5', '10', '25', '50'].map((n) => (
+                          <button
+                            key={n}
+                            aria-pressed={amount === n}
+                            type="button"
+                            onClick={() => setAmount(n)}
+                          >
+                            {n} XLM
+                          </button>
+                        ))}
+                      </div>
                       <button
                         disabled={!payable(amount)}
                         onClick={() => run('Confirming deposit', deposit)}
@@ -628,6 +663,19 @@ export function Estate() {
                         Use fictional names. The split must add up to 100%. Each card is a bearer
                         credential. Keep it private.
                       </p>
+                      <div
+                        className={s.chart}
+                        aria-label={'Allocation total ' + formatShare(total)}
+                      >
+                        {shares.map((h, i) => (
+                          <span
+                            key={i}
+                            style={{
+                              width: Math.max(0, (h.shareBps / Math.max(100, total)) * 100) + '%',
+                            }}
+                          />
+                        ))}
+                      </div>
                       {heirs.map((h, i) => (
                         <div key={i} className={s.row}>
                           <label>
@@ -883,9 +931,11 @@ export function Estate() {
           ) : (
             <>
               <aside>
-                <PostIcon index={1} />
                 <small>Beneficiary</small>
                 <h2>Claim a share</h2>
+                <div className={s.friend}>
+                  <Friend kind={paid ? 'coins' : 'mail'} />
+                </div>
                 <p>
                   Use a separate profile. Your card signs a claim for{' '}
                   {external
@@ -898,7 +948,7 @@ export function Estate() {
                   in this browser.
                 </p>
               </aside>
-              <article>
+              <article key={paid ? 'paid' : 'claim'}>
                 <fieldset disabled={!!busy}>
                   {paid && review ? (
                     <>
@@ -926,25 +976,40 @@ export function Estate() {
                         Choose a JSON card or a photo of one QR. Use only AEON Testnet cards. The
                         local prover receives your proof inputs.
                       </p>
-                      <label>
-                        Card file
+                      <label
+                        className={s.drop}
+                        data-drag={drag}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDrag(true);
+                        }}
+                        onDragLeave={() => setDrag(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setDrag(false);
+                          importFile(e.dataTransfer.files[0]);
+                        }}
+                      >
+                        <Badge name="upload" />
+                        <strong>{qr ? 'Choose a different card' : 'Drop your card here'}</strong>
+                        <span>
+                          or <u>browse files</u> · QR image or JSON
+                        </span>
                         <input
                           type="file"
+                          aria-label="Card file"
                           accept=".json,image/*"
                           onChange={(e) => {
-                            const file = e.target.files?.[0];
+                            importFile(e.target.files?.[0]);
                             e.target.value = '';
-                            if (file) {
-                              changeQr('');
-                              run('Reading your card', async () => changeQr(await loadCard(file)));
-                            }
                           }}
                         />
                       </label>
                       <label>
                         Or paste card JSON
                         <textarea
-                          rows={3}
+                          placeholder="Paste your private card here"
+                          rows={2}
                           value={qr}
                           spellCheck={false}
                           autoComplete="off"
@@ -1005,22 +1070,7 @@ export function Estate() {
           )}
         </section>
       )}
-      <footer>
-        <div className={s.credit}>
-          <span>
-            Made with <b>♥</b> by Gautam
-          </span>
-          <Motion />
-        </div>
-        <a href="/study" target="_blank" rel="noreferrer">
-          Run a usability trial ↗
-        </a>{' '}
-        · Testnet only · No real assets or legal will. Disposable wallet access ends with the
-        session or server. Use fictional data.{' '}
-        <a href="/lab" target="_blank" rel="noreferrer">
-          Evidence lab ↗
-        </a>
-      </footer>
+      <Footer />
     </main>
   );
 }

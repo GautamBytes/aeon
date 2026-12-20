@@ -1,4 +1,4 @@
-import {Mark} from './Post';
+import { Friend } from './Friends';
 import { useState } from 'react';
 import { request, freighterAddress } from '@/lib/wallet';
 import type { Status } from './Dashboard';
@@ -32,27 +32,35 @@ export function Guardian() {
     }
   }
   return (
-    <section className={s.grid}>
+    <section className={s.grid} data-scene="guardian">
       <aside>
-        <Mark/><small>Trusted contact</small>
+        <small>Trusted contact</small>
         <h2>Guardian</h2>
+        <div className={s.friend}>
+          <Friend kind="shield" />
+        </div>
         <p>
           Only the designated account can delay a payout. You cannot change the split, collect funds
           or cancel an existing payment.
         </p>
-        <p>
-          Use a separate profile. Share the public address below with the owner. They must assign it
-          in their dashboard.
-        </p>
+        <p>Open this page in your own browser profile, separate from the owner.</p>
       </aside>
       <article>
         <fieldset disabled={pending}>
-          <h3>Your Testnet address</h3>
-          {account ? (
-            <code>{account}</code>
-          ) : (
-            <button onClick={() => act('account')}>Get guardian test account</button>
-          )}
+          <small>Emergency access</small>
+          <h2>Give them more time.</h2>
+          <p>
+            Share your address with the owner. Once they appoint you, enter their vault ID to check
+            whether you can delay a payout.
+          </p>
+          <div className={s.pass}>
+            <h3>Your Testnet address</h3>
+            {account ? (
+              <code>{account}</code>
+            ) : (
+              <button onClick={() => act('account')}>Get guardian test account</button>
+            )}
+          </div>
           <label>
             Vault ID
             <input

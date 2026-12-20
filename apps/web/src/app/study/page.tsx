@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { Navigation, Footer } from '@/components/Orbit';
+import { Friend } from '@/components/Friends';
 import s from '@/components/Estate.module.css';
 
 export default function Study() {
@@ -11,32 +13,37 @@ export default function Study() {
   const [consent, agree] = useState(false);
   return (
     <main className={s.app}>
-      <header className={s.top}>
-        <a href="/">◒ AEON</a>Usability study · local only
-      </header>
-      <section className={s.grid}>
+      <Navigation page="study" />
+      <section data-scene="study" className={s.grid}>
         <aside>
           <small>Facilitator</small>
-          <h2>Can someone recover a share unaided?</h2>
+          <h2>Field notes</h2>
+          <div className={s.friend}>
+            <Friend kind="study" />
+          </div>
           <p>
-            Use a new profile and fictional data. Open the{' '}
-            <a target="_blank" href="/" rel="noreferrer">
-              test app
-            </a>{' '}
-            in another tab. Record the first attempt, including failures.
+            Can someone recover a share without help? Give them just the card and an{' '}
+            <a href="/" target="_blank" rel="noreferrer">
+              app link
+            </a>
+            .
           </p>
-          <p>
-            Owner task: leave 60% of 10 test XLM to one person and 40% to another. Heir task:
-            recover your share with only the private card and app address. Ask each person what
-            happens if someone copies a card or misses a check-in.
-          </p>
-          <p>
-            Keep the results anonymous. Never record a QR, wallet address or name. No responses are
-            uploaded.
-          </p>
+          <details className={s.panel}>
+            <summary>Trial instructions</summary>
+            <p>
+              Use fictional names and separate profiles. Ask the owner to split 10 test XLM 60/40.
+              Let the heir collect one share. Record mistakes and help, including incomplete
+              attempts.
+            </p>
+            <p>Ask what happens if someone copies the card or the owner misses a check-in.</p>
+          </details>
         </aside>
         <article>
-          <h3>Trial record</h3>
+          <small>Local study</small>
+          <h2>Trial record</h2>
+          <p>
+            Keep results anonymous. Never record a QR, address or name. No responses are uploaded.
+          </p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -167,6 +174,7 @@ export default function Study() {
           )}
         </article>
       </section>
+      <Footer />
     </main>
   );
 }

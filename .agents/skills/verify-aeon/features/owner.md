@@ -11,3 +11,6 @@ Home → Create a vault → Open Testnet vault → Deposit test XLM
 
 ## Gotchas
 Save the private backup, reload, resume the owner session and verify card import. Server sessions expire after two hours. Friendbot and the deployed registry must respond.
+
+## Illustrated setup
+The three interval tiles expose aria-pressed, and the amount presets update the editable XLM field. Verify the progress tracker moves from the alarm clock to the coin, the allocation envelope and finally the safe. The first step exposes Find a vault by public ID below the primary action.

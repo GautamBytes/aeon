@@ -461,3 +461,11 @@ html[data-still] :is(button, a):hover {
     display: none;
   }
 }
+
+.lab-frame {
+  overflow-x: clip;
+}
+.lab-frame > :is(header, footer) {
+  --pad: max(5.7vw, calc(50vw - 630px));
+  margin-inline: 0 !important;
+}

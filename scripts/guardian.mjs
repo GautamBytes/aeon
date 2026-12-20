@@ -73,7 +73,7 @@ try {
   await step(g, /Guardian/, button(g, /Get guardian/));
   const fund = step(g, /Get guardian/, g.locator('article code'));
   await step(o, /Create a vault/, button(o, /Open Testnet/));
-  await o.locator('select').selectOption('20');
+  await button(o, /20 sec/).click();
   await step(o, /Open Testnet/, button(o, /Deposit test/));
   await fund;
   const address = await g.locator('article code').innerText();

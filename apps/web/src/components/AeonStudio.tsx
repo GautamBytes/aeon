@@ -1,5 +1,5 @@
 'use client';
-import {Mark} from './Post';
+import styles from './Lab.module.css';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HeirSeal } from '@aeon/sdk';
@@ -124,12 +124,9 @@ interface WebAuthnPasskeyState {
   challengeHex: string | null;
 }
 
-const EXPLORER_CONTRACT = (id: string) =>
-  `https://stellar.expert/explorer/testnet/contract/${id}`;
-const EXPLORER_TX = (hash: string) =>
-  `https://stellar.expert/explorer/testnet/tx/${hash}`;
-const EXPLORER_ACCOUNT = (id: string) =>
-  `https://stellar.expert/explorer/testnet/account/${id}`;
+const EXPLORER_CONTRACT = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
+const EXPLORER_TX = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+const EXPLORER_ACCOUNT = (id: string) => `https://stellar.expert/explorer/testnet/account/${id}`;
 
 function shortHex(v: string, head = 10, tail = 8): string {
   if (!v || v.length <= head + tail + 3) return v;
@@ -150,9 +147,7 @@ function bytesToHex(bytes: Uint8Array): string {
 
 // Convert ASN.1 DER ECDSA signature from WebAuthn into Soroban's 64-byte low-S (r || s) format
 function derEcdsaToSoroban64(der: Uint8Array): Uint8Array {
-  const P256_N = BigInt(
-    '0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551',
-  );
+  const P256_N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
   const P256_HALF_N = P256_N >> 1n;
 
   if (der[0] !== 0x30) throw new Error('Expected DER SEQUENCE');
@@ -388,7 +383,9 @@ export function AeonStudio() {
       if (customSealJson.trim()) {
         sealObj = JSON.parse(customSealJson);
         if (sealObj && typeof sealObj === 'object' && 'vault' in sealObj) {
-          throw new Error('This is a live estate card. Use Claim a share on the home page. The lab only accepts its own samples.');
+          throw new Error(
+            'This is a live estate card. Use Claim a share on the home page. The lab only accepts its own samples.',
+          );
         }
       }
       if (!sealObj) {
@@ -465,18 +462,14 @@ export function AeonStudio() {
         throw new Error('Unexpected non-secp256r1 SPKI public key format.');
       }
 
-      const credIdB64 = btoa(
-        String.fromCharCode(...new Uint8Array(cred.rawId)),
-      );
+      const credIdB64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
       setPasskey({
         credentialIdB64: credIdB64,
         publicKey65Hex: bytesToHex(pub65),
         lastSig64Hex: null,
         challengeHex: null,
       });
-      setPasskeyStatus(
-        'Registered a browser passkey for this local exercise.',
-      );
+      setPasskeyStatus('Registered a browser passkey for this local exercise.');
     } catch (e) {
       setPasskeyErr(e instanceof Error ? e.message : 'Passkey registration failed');
     }
@@ -487,9 +480,7 @@ export function AeonStudio() {
     setPasskeyStatus(null);
     try {
       if (!passkey) throw new Error('Register a browser passkey first.');
-      const rawId = Uint8Array.from(atob(passkey.credentialIdB64), (c) =>
-        c.charCodeAt(0),
-      );
+      const rawId = Uint8Array.from(atob(passkey.credentialIdB64), (c) => c.charCodeAt(0));
       const challenge = crypto.getRandomValues(new Uint8Array(32));
       const assertion = (await navigator.credentials.get({
         publicKey: {
@@ -510,9 +501,7 @@ export function AeonStudio() {
         lastSig64Hex: bytesToHex(sig64),
         challengeHex: bytesToHex(challenge),
       });
-      setPasskeyStatus(
-        'Signed the local challenge. No heartbeat was submitted.',
-      );
+      setPasskeyStatus('Signed the local challenge. No heartbeat was submitted.');
     } catch (e) {
       setPasskeyErr(e instanceof Error ? e.message : 'Passkey signing failed');
     }
@@ -522,59 +511,109 @@ export function AeonStudio() {
   const live = data?.liveOnChain;
 
   return (
-    <main className="container technical-lab">
-      <header className="header no-print">
+    <main className={`container technical-lab ${styles.lab}`} data-view={tab}>
+      <header className={`${styles.mast} no-print`}>
         <div>
-          <a href="/">← Back to AEON</a>
-          <h1 className="brand-title"><Mark/> AEON Testnet lab</h1>
-          <p className="brand-sub">
-            Inspect a recorded Stellar Testnet estate and experiment with disposable
-            credentials. Lab simulations never move funds. A live claim publishes the
-            payout address and share. Use fictional names and test data only.
+          <div className={styles.kicker}>Stellar Testnet · Protocol 30</div>
+          <h1>
+            Evidence <em>Lab</em>
+          </h1>
+          <p>
+            Follow a payment on Stellar or make a sample card and test its proof. Simulations here
+            never move funds. Use fictional details only.
           </p>
         </div>
-        <div className="pill-row">
-          <span className="pill pill-gold">CAP-87 ML-DSA-65</span>
-          <span className="pill pill-gold">CAP-85 ExternalRef</span>
-          <span className="pill pill-gold">CAP-86 Sparse Upgrade</span>
-          <span className="pill pill-green">BN254 Groth16</span>
-        </div>
+        <svg
+          className={styles.planet}
+          viewBox="0 0 420 270"
+          fill="none"
+          stroke="#211937"
+          strokeWidth="4.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M28 163Q-3 104 92 60T299 31Q436 59 377 187T92 229Q36 214 28 163Z"
+            strokeDasharray="6 10"
+            strokeWidth="2.5"
+          />
+          <path d="M334 22q3 21 19 25q-16 1-19 25q-3-24-21-25q18-4 21-25Z" fill="#ffdf51" />
+          <path d="M70 85q3 17 14 18q-12 2-14 17q-2-16-14-17q12-3 14-18Z" fill="#fffaf0" />
+          <circle cx="362" cy="218" r="9" fill="#ffbadc" />
+          <circle cx="128" cy="26" r="7" fill="#ffdf51" />
+          <g className={styles.planetBody}>
+            <g transform="rotate(13 216 143)">
+              <ellipse cx="218" cy="146" rx="180" ry="39" fill="#ff82ad" />
+              <circle cx="217" cy="131" r="102" fill="#60c2ae" />
+              <circle cx="211" cy="125" r="98" fill="#a5ebd4" stroke="none" />
+              <path d="M140 89q17-34 52-40" stroke="#fdfff4" strokeWidth="9" />
+              <g stroke="none" fill="#46b6a8">
+                <ellipse cx="258" cy="67" rx="13" ry="9" transform="rotate(23 258 67)" />
+                <circle cx="282" cy="84" r="6" />
+                <ellipse cx="182" cy="193" rx="8" ry="5" />
+                <ellipse cx="237" cy="203" rx="17" ry="8" />
+              </g>
+              <path
+                d="M37 146C39 203 394 201 398 146L397 133C372 173 68 176 39 136Z"
+                fill="#ff85bc"
+              />
+              <path d="M56 146C105 174 321 176 377 145" stroke="#fffaf0" strokeWidth="5" />
+              <g transform="rotate(-19 186 100)">
+                <ellipse cx="167" cy="98" rx="21" ry="29" fill="white" />
+                <ellipse cx="209" cy="98" rx="21" ry="29" fill="white" />
+                <path d="M223 92l36-9" strokeWidth="6" />
+                <g fill="#211937">
+                  <ellipse cx="160" cy="98" rx="8" ry="13" />
+                  <ellipse cx="201" cy="98" rx="8" ry="13" />
+                </g>
+                <circle cx="157" cy="93" r="4" stroke="none" fill="white" />
+                <circle cx="198" cy="93" r="4" stroke="none" fill="white" />
+                <path d="M184 133q10 14 21-2" />
+                <ellipse cx="233" cy="126" rx="12" ry="6" fill="#ff87ac" stroke="none" />
+              </g>
+            </g>
+            <g className={styles.lens}>
+              <path d="M145 170Q181 244 115 233" strokeWidth="12" />
+              <path d="M106 163l33 61q3 13-14 17l-37-67Z" fill="#ffdc44" />
+              <circle cx="79" cy="141" r="45" fill="#7159ff" />
+              <circle cx="79" cy="141" r="34" fill="#fffcf3" />
+              <path
+                d="M79 118l6 14 17 2-13 11 4 16-14-9-15 9 4-16-12-11 16-2Z"
+                fill="#ffdf51"
+                strokeWidth="3"
+              />
+              <path
+                d="M130 218q-2-25 12-24q12 0 11 19l-6 14q-4 12-19 11l-20-6q-11-5-2-13q-13-9-3-16q-9-14 7-14l23 7"
+                fill="#fffaf0"
+              />
+              <path d="M103 203l17 6m-14 10 13 4" strokeWidth="3" />
+            </g>
+          </g>
+          <path d="M24 99L12 88m29 2-7-18m-16 45L3 114" />
+          <path d="M294 210q3 20 17 22q-14 2-17 22q-2-20-17-22q15-2 17-22Z" fill="#fffaf0" />
+        </svg>
       </header>
 
-      <nav className="tabs no-print" aria-label="AEON Studio Views">
-        <button
-          type="button"
-          className={`tab ${tab === 'vault' ? 'tab-active' : ''}`}
-          onClick={() => setTab('vault')}
-        >
-          1. Live Testnet Vault
-        </button>
-        <button
-          type="button"
-          className={`tab ${tab === 'seals' ? 'tab-active' : ''}`}
-          onClick={() => setTab('seals')}
-        >
-          2. Quantum Heir Seal QR Studio
-        </button>
-        <button
-          type="button"
-          className={`tab ${tab === 'claim' ? 'tab-active' : ''}`}
-          onClick={() => setTab('claim')}
-        >
-          3. ZK + ML-DSA-65 Claim Lab
-        </button>
-        <button
-          type="button"
-          className={`tab ${tab === 'governance' ? 'tab-active' : ''}`}
-          onClick={() => setTab('governance')}
-        >
-          4. Governance, Passkey &amp; Honesty
-        </button>
+      <nav className={`${styles.tabs} no-print`} aria-label="AEON Studio Views">
+        {(
+          [
+            ['vault', 'Live Testnet Vault'],
+            ['seals', 'QR Studio'],
+            ['claim', 'Claim Lab'],
+            ['governance', 'Governance, Passkeys'],
+          ] as const
+        ).map(([id, label], index) => (
+          <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            <span aria-hidden="true">0{index + 1}</span>
+            {label}
+          </button>
+        ))}
       </nav>
 
       {/* TAB 1: LIVE TESTNET VAULT */}
       {tab === 'vault' && (
-        <section>
+        <section key={tab} className={styles.view}>
           {loadingDep && <div className="card">Loading Stellar Testnet deployment...</div>}
           {depError && (
             <div className="card">
@@ -584,21 +623,19 @@ export function AeonStudio() {
 
           {dep && (
             <>
+              <div className={styles.caption}>
+                <h2>Inside the vault</h2>
+                <span>{live ? 'On-chain snapshot' : 'Saved receipt'}</span>
+              </div>
               <div className="grid-4">
                 <div className="card card-gold">
                   <div className="stat-label">Vault Contract Version</div>
-                  <div className="stat-value">
-                    v{live?.version ?? 2} (ExternalRef)
-                  </div>
-                  <div className="stat-sub">
-                    Upgraded live v1 &rarr; v2 via CAP-85
-                  </div>
+                  <div className="stat-value">v{live?.version ?? 2} (ExternalRef)</div>
+                  <div className="stat-sub">Upgraded live v1 &rarr; v2 via CAP-85</div>
                 </div>
                 <div className="card">
                   <div className="stat-label">CAP-86 &amp; Yield Unwind</div>
-                  <div className="stat-value">
-                    {live?.guardianDelaySecs ?? 5}s delay
-                  </div>
+                  <div className="stat-value">{live?.guardianDelaySecs ?? 5}s delay</div>
                   <div className="stat-sub">
                     Yield pool pos:{' '}
                     <span className="status-ok">
@@ -609,8 +646,8 @@ export function AeonStudio() {
                 <div className="card">
                   <div className="stat-label">Claimed Estate Share</div>
                   <div className="stat-value">
-                    {((live?.claimedBps ?? 6000) / 100).toFixed(0)}% (
-                    {live?.claimedBps ?? 6000} bps)
+                    {((live?.claimedBps ?? 6000) / 100).toFixed(0)}% ({live?.claimedBps ?? 6000}{' '}
+                    bps)
                   </div>
                   <div className="stat-sub">
                     Alice nullifier spent:{' '}
@@ -621,9 +658,7 @@ export function AeonStudio() {
                 </div>
                 <div className="card">
                   <div className="stat-label">Recorded claim fee &amp; payout</div>
-                  <div className="stat-value">
-                    {stroopsToXlm(dep.metrics.alicePayoutStroops)}
-                  </div>
+                  <div className="stat-value">{stroopsToXlm(dep.metrics.alicePayoutStroops)}</div>
                   <div className="stat-sub">
                     Tx fee: {stroopsToXlm(dep.metrics.claimFeeStroops)} &middot; Prove:{' '}
                     {dep.metrics.groth16ProveMs} ms
@@ -657,9 +692,7 @@ export function AeonStudio() {
                         Live on-chain state confirmed at {live.liveCheckedAt}
                       </span>
                     ) : (
-                      <span>
-                        Showing persisted Testnet receipt ({dep.deployedAt})
-                      </span>
+                      <span>Showing persisted Testnet receipt ({dep.deployedAt})</span>
                     )}
                   </p>
                   <table className="table">
@@ -739,8 +772,8 @@ export function AeonStudio() {
                 <div className="card">
                   <h2>Measured Protocol 30 Benchmarks</h2>
                   <p className="stat-sub" style={{ marginBottom: 10 }}>
-                    Real Soroban CPU &amp; memory measurements from Rust host budget
-                    tests and live Testnet execution.
+                    Real Soroban CPU &amp; memory measurements from Rust host budget tests and live
+                    Testnet execution.
                   </p>
                   <table className="table">
                     <thead>
@@ -772,14 +805,11 @@ export function AeonStudio() {
                   {Object.keys(dep.transactions).length} Txs)
                 </h2>
                 <p className="stat-sub" style={{ marginBottom: 12 }}>
-                  Beneficiary Poseidon Root:{' '}
-                  <span className="mono">{dep.beneficiaryRootHex}</span> &middot;
-                  Replay attack rejected:{' '}
-                  <span className="status-ok">{String(dep.metrics.replayRejected)}</span>{' '}
-                  &middot; 1-bit tampered ML-DSA-65 sig rejected:{' '}
-                  <span className="status-ok">
-                    {String(dep.metrics.tamperedSigRejected)}
-                  </span>
+                  Beneficiary Poseidon Root: <span className="mono">{dep.beneficiaryRootHex}</span>{' '}
+                  &middot; Replay attack rejected:{' '}
+                  <span className="status-ok">{String(dep.metrics.replayRejected)}</span> &middot;
+                  1-bit tampered ML-DSA-65 sig rejected:{' '}
+                  <span className="status-ok">{String(dep.metrics.tamperedSigRejected)}</span>
                 </p>
                 <table className="table">
                   <thead>
@@ -793,11 +823,7 @@ export function AeonStudio() {
                       <tr key={k}>
                         <td>{TX_LABELS[k] ?? k}</td>
                         <td className="mono">
-                          <a
-                            href={EXPLORER_TX(hash)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
+                          <a href={EXPLORER_TX(hash)} target="_blank" rel="noreferrer">
                             {hash}
                           </a>
                         </td>
@@ -842,19 +868,20 @@ export function AeonStudio() {
 
       {/* TAB 2: BENEFICIARY BUILDER & PRINTABLE QUANTUM HEIR SEAL QR STUDIO */}
       {tab === 'seals' && (
-        <section>
+        <section key={tab} className={styles.view}>
           <div className="card no-print" style={{ marginBottom: 18 }}>
-            <h2>Beneficiary Distribution Builder (Up to 16 Heirs)</h2>
+            <h2>Split a sample estate</h2>
             <p className="stat-sub" style={{ marginBottom: 14 }}>
-              The lab server generates disposable credentials for a sample plan.
-              Each QR contains a secret signing seed. Keep it private. Editing the
-              plan clears all cards. Generate them again before printing.
+              Choose up to 16 heirs. Use 100 basis points for each 1% share. The lab server
+              generates disposable sample cards. Each QR contains a secret signing seed. Keep it
+              private. Editing the plan clears all cards. Generate them again before printing.
             </p>
 
             {heirs.map((heir, idx) => (
               <div className="heir-row" key={idx}>
                 <input
                   className="input"
+                  aria-label={`Heir ${idx + 1} label`}
                   value={heir.label}
                   onChange={(e) => {
                     const next = [...heirs];
@@ -868,6 +895,7 @@ export function AeonStudio() {
                   type="number"
                   min={1}
                   max={10000}
+                  aria-label={`Heir ${idx + 1} basis points`}
                   value={heir.shareBps}
                   onChange={(e) => {
                     const next = [...heirs];
@@ -906,19 +934,14 @@ export function AeonStudio() {
                   className="btn-secondary"
                   disabled={heirs.length >= 16}
                   onClick={() =>
-                    setHeirs([
-                      ...heirs,
-                      { label: `Heir ${heirs.length + 1}`, shareBps: 500 },
-                    ])
+                    setHeirs([...heirs, { label: `Heir ${heirs.length + 1}`, shareBps: 500 }])
                   }
                 >
                   + Add Beneficiary
                 </button>
                 <span className="mono">
                   Total:{' '}
-                  <strong
-                    className={totalBps === 10000 ? 'status-ok' : 'status-fail'}
-                  >
+                  <strong className={totalBps === 10000 ? 'status-ok' : 'status-fail'}>
                     {totalBps} / 10,000 bps ({(totalBps / 100).toFixed(2)}%)
                   </strong>
                 </span>
@@ -931,16 +954,10 @@ export function AeonStudio() {
                   disabled={planLoading || totalBps !== 10000}
                   onClick={() => void handleGeneratePlan()}
                 >
-                  {planLoading
-                    ? 'Generating ML-DSA-65 Seals...'
-                    : 'Generate Quantum Heir Seals'}
+                  {planLoading ? 'Generating ML-DSA-65 Seals...' : 'Generate Quantum Heir Seals'}
                 </button>
                 {plan && (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => window.print()}
-                  >
+                  <button type="button" className="btn-secondary" onClick={() => window.print()}>
                     Print Physical Seals (PDF)
                   </button>
                 )}
@@ -962,18 +979,15 @@ export function AeonStudio() {
                   {plan.merkleRootHex}
                 </div>
                 <div className="stat-sub" style={{ marginTop: 8 }}>
-                  This draft exists only in the lab. To seal an estate on Stellar
-                  Testnet, start a new plan on the <a href="/">home page</a>.
+                  This draft exists only in the lab. To seal an estate on Stellar Testnet, start a
+                  new plan on the <a href="/">home page</a>.
                 </div>
               </div>
 
               <div className="grid-2">
                 {plan.seals.map((seal, idx) => (
                   <article className="seal-card" key={seal.nullifierHex}>
-                    <div
-                      className="seal-qr"
-                      dangerouslySetInnerHTML={{ __html: seal.qrSvg }}
-                    />
+                    <div className="seal-qr" dangerouslySetInnerHTML={{ __html: seal.qrSvg }} />
                     <div>
                       <div
                         style={{
@@ -994,8 +1008,7 @@ export function AeonStudio() {
                           <strong>Root:</strong> {shortHex(seal.merkleRootHex, 14, 10)}
                         </div>
                         <div>
-                          <strong>Nullifier:</strong>{' '}
-                          {shortHex(seal.nullifierHex, 14, 10)}
+                          <strong>Nullifier:</strong> {shortHex(seal.nullifierHex, 14, 10)}
                         </div>
                         <div>
                           <strong>ML-DSA-65 PK:</strong> {seal.pkHex.length / 2} B (
@@ -1042,14 +1055,14 @@ export function AeonStudio() {
 
       {/* TAB 3: LIVE HEIR CLAIM & ADVERSARIAL PROOF LAB */}
       {tab === 'claim' && (
-        <section>
+        <section key={tab} className={styles.view}>
           <div className="grid-2">
             <div className="card">
-              <h2>1. Select Seal (or Compact QR) &amp; Recipient</h2>
+              <h2>1. Pick a sample card and recipient</h2>
               <p className="stat-sub" style={{ marginBottom: 12 }}>
-                Use only disposable lab cards. This sends the entire credential,
-                including the signing seed, to the lab server. Never paste a live
-                inheritance card or a real wallet secret here.
+                Use only disposable lab cards. This sends the entire credential, including the
+                signing seed, to the lab server. Never paste a live inheritance card or a real
+                wallet secret here.
               </p>
 
               {plan && plan.seals.length > 0 && (
@@ -1127,8 +1140,8 @@ export function AeonStudio() {
                     setVerifyOnTestnet(e.target.checked);
                   }}
                 />
-                Also verify BN254 Groth16 proof on live Stellar Protocol 30 Testnet
-                (Groth16Verifier RPC simulation)
+                Also verify BN254 Groth16 proof on live Stellar Protocol 30 Testnet (Groth16Verifier
+                RPC simulation)
               </label>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -1162,14 +1175,14 @@ export function AeonStudio() {
             <div className="card">
               <h2>2. Proof and signature simulation</h2>
               <p className="stat-sub">
-                The verifier tests proof validity only. This lab does not check
-                membership in the deployed estate, authorize a payout or submit a claim.
+                The verifier tests proof validity only. This lab does not check membership in the
+                deployed estate, authorize a payout or submit a claim.
               </p>
               {!proveResult ? (
                 <p className="stat-sub">
-                  Run a proof or tamper simulation to inspect the
-                  compact QR expansion, exact Soroban XDR canonical payload, 3,309-byte
-                  ML-DSA-65 signature, and live Stellar Testnet BN254 pairing check.
+                  Run a proof or tamper simulation to inspect the compact QR expansion, exact
+                  Soroban XDR canonical payload, 3,309-byte ML-DSA-65 signature, and live Stellar
+                  Testnet BN254 pairing check.
                 </p>
               ) : (
                 <>
@@ -1188,14 +1201,10 @@ export function AeonStudio() {
                     <div className="code-box">
                       <div className="stat-label">ML-DSA-65 Verify</div>
                       <div
-                        className={
-                          proveResult.mlDsa.verified ? 'status-ok' : 'status-fail'
-                        }
+                        className={proveResult.mlDsa.verified ? 'status-ok' : 'status-fail'}
                         style={{ fontSize: '1.1rem', marginTop: 6 }}
                       >
-                        {proveResult.mlDsa.verified
-                          ? 'VERIFIED (VALID)'
-                          : 'REJECTED (TAMPERED)'}
+                        {proveResult.mlDsa.verified ? 'VERIFIED (VALID)' : 'REJECTED (TAMPERED)'}
                       </div>
                     </div>
                   </div>
@@ -1207,9 +1216,7 @@ export function AeonStudio() {
                       </div>
                       <div
                         className={
-                          proveResult.onChainGroth16.verified
-                            ? 'status-ok'
-                            : 'status-fail'
+                          proveResult.onChainGroth16.verified ? 'status-ok' : 'status-fail'
                         }
                         style={{ marginTop: 4 }}
                       >
@@ -1221,9 +1228,7 @@ export function AeonStudio() {
                         <div className="stat-sub mono" style={{ marginTop: 4 }}>
                           Contract:{' '}
                           <a
-                            href={EXPLORER_CONTRACT(
-                              proveResult.onChainGroth16.verifierContractId,
-                            )}
+                            href={EXPLORER_CONTRACT(proveResult.onChainGroth16.verifierContractId)}
                             target="_blank"
                             rel="noreferrer"
                           >
@@ -1247,8 +1252,7 @@ export function AeonStudio() {
                   <div style={{ marginBottom: 12 }}>
                     <div className="stat-label">
                       ML-DSA-65 ({proveResult.mlDsa.publicKeyBytes}B PK /{' '}
-                      {proveResult.mlDsa.signatureBytes}B Sig &middot;{' '}
-                      {proveResult.signMs} ms)
+                      {proveResult.mlDsa.signatureBytes}B Sig &middot; {proveResult.signMs} ms)
                     </div>
                     <div className="code-box mono" style={{ marginTop: 4 }}>
                       ctx={proveResult.mlDsa.context}
@@ -1282,12 +1286,12 @@ export function AeonStudio() {
 
       {/* TAB 4: 30-YEAR GOVERNANCE, PASSKEY LAB & HONEST DISCLOSURES */}
       {tab === 'governance' && (
-        <section>
+        <section key={tab} className={styles.view}>
           <div className="card card-gold" style={{ marginBottom: 18 }}>
-            <h2>Browser WebAuthn (secp256r1 / P-256) Passkey Heartbeat Lab</h2>
+            <h2>Try a passkey check-in</h2>
             <p className="stat-sub" style={{ marginBottom: 12 }}>
-              Register a browser passkey and sign a local challenge. This exercise
-              leaves the live vault and its inactivity timer unchanged.
+              Register a browser passkey and sign a local challenge. This exercise leaves the live
+              vault and its inactivity timer unchanged.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <button
@@ -1337,25 +1341,23 @@ export function AeonStudio() {
               <h2>CAP-85 Fleet Upgrade + Owner Sovereignty</h2>
               <p className="stat-sub">
                 Every AEON vault is deployed via{' '}
-                <span className="mono">ContractExecutable::ExternalRef</span> pointing to
-                an <span className="mono">AeonRegistry</span> release track.
+                <span className="mono">ContractExecutable::ExternalRef</span> pointing to an{' '}
+                <span className="mono">AeonRegistry</span> release track.
               </p>
               <ul style={{ paddingLeft: 18, color: 'var(--text)', fontSize: '0.9rem' }}>
                 <li>
-                  <strong>Timelocked Governance:</strong> Admin proposes V2 WASM hash;
-                  existing tracks cannot be overwritten via{' '}
-                  <span className="mono">register_track</span>. Independent Guardian can
-                  veto or trigger a 1-tx rollback.
+                  <strong>Timelocked Governance:</strong> Admin proposes V2 WASM hash; existing
+                  tracks cannot be overwritten via <span className="mono">register_track</span>.
+                  Independent Guardian can veto or trigger a 1-tx rollback.
                 </li>
                 <li>
-                  <strong>1-Tx Fleet Migration:</strong> Updating the registry ref
-                  upgrades all non-pinned vaults atomically when new post-quantum or
-                  compliance primitives ship.
+                  <strong>1-Tx Fleet Migration:</strong> Updating the registry ref upgrades all
+                  non-pinned vaults atomically when new post-quantum or compliance primitives ship.
                 </li>
                 <li>
                   <strong>Opt-Out Sovereignty:</strong> Any owner can call{' '}
-                  <span className="mono">pin_to_wasm(current_hash)</span> to freeze their
-                  vault permanently onto its current WASM hash.
+                  <span className="mono">pin_to_wasm(current_hash)</span> to freeze their vault
+                  permanently onto its current WASM hash.
                 </li>
               </ul>
             </div>
@@ -1364,23 +1366,21 @@ export function AeonStudio() {
               <h2>CAP-86 Zero-Migration Storage &amp; Yield Unwind</h2>
               <ul style={{ paddingLeft: 18, color: 'var(--text)', fontSize: '0.9rem' }}>
                 <li>
-                  <strong>Zero-Migration Upgrade:</strong>{' '}
-                  <span className="mono">AeonVaultV2</span> appends{' '}
-                  <span className="mono">guardian_delay_secs: Option&lt;u64&gt;</span> and{' '}
-                  <span className="mono">owner_pinned: Option&lt;bool&gt;</span>.
-                  Protocol 30 CAP-86 unpacks V1 storage cleanly as{' '}
-                  <span className="mono">None</span>.
+                  <strong>Zero-Migration Upgrade:</strong> <span className="mono">AeonVaultV2</span>{' '}
+                  appends <span className="mono">guardian_delay_secs: Option&lt;u64&gt;</span> and{' '}
+                  <span className="mono">owner_pinned: Option&lt;bool&gt;</span>. Protocol 30 CAP-86
+                  unpacks V1 storage cleanly as <span className="mono">None</span>.
                 </li>
                 <li>
                   <strong>Automatic Yield Unwind:</strong> On first valid heir claim,{' '}
-                  <span className="mono">AeonVault</span> withdraws all principal +
-                  accrued yield from the Blend v2.1-compatible pool, snapshots{' '}
-                  <span className="mono">unlocked_snapshot_balance</span>, and pays each
-                  heir proportionally with a 100% dust sweep on the final share.
+                  <span className="mono">AeonVault</span> withdraws all principal + accrued yield
+                  from the Blend v2.1-compatible pool, snapshots{' '}
+                  <span className="mono">unlocked_snapshot_balance</span>, and pays each heir
+                  proportionally with a 100% dust sweep on the final share.
                 </li>
                 <li>
-                  <strong>Living-Owner Precedence:</strong> If inactivity elapses but no
-                  heir has claimed yet, a returning owner can still call{' '}
+                  <strong>Living-Owner Precedence:</strong> If inactivity elapses but no heir has
+                  claimed yet, a returning owner can still call{' '}
                   <span className="mono">heartbeat()</span> to cancel unlock.
                 </li>
               </ul>
@@ -1388,7 +1388,7 @@ export function AeonStudio() {
           </div>
 
           <div className="card">
-            <h2>Honest Disclosure: Live Today vs. Testnet / Future Scope</h2>
+            <h2>What runs on Testnet?</h2>
             <table className="table">
               <thead>
                 <tr>
@@ -1400,9 +1400,7 @@ export function AeonStudio() {
               <tbody>
                 <tr>
                   <td>Soroban Contracts, CAP-85, CAP-86, CAP-87, BN254 Groth16</td>
-                  <td className="status-ok">
-                    Live &amp; Verified on Stellar Protocol 30 Testnet
-                  </td>
+                  <td className="status-ok">Live &amp; Verified on Stellar Protocol 30 Testnet</td>
                   <td>External smart-contract &amp; circuit audit before Mainnet</td>
                 </tr>
                 <tr>

@@ -62,6 +62,9 @@ try {
   await p.waitForTimeout(950);
   await button(/Create a vault/).click();
   await button(/Open Testnet vault/).waitFor();
+  await button(/5 min/).click();
+  assert.equal(await button(/5 min/).getAttribute('aria-pressed'), 'true');
+  await button(/1 min/).click();
   await p.waitForTimeout(1100);
   await button(/Claim a share/).click();
   await p.waitForTimeout(1000);
@@ -71,6 +74,11 @@ try {
   await p.waitForTimeout(800);
   await p.mouse.move(0, 0);
   await shot('desktop');
+  await button(/Send the planet/).click();
+  await p.getByText('right back at you!').waitFor();
+  await p.waitForTimeout(750);
+  await button(/Back to top/).click();
+  await p.waitForFunction(() => scrollY === 0);
   await button(/Pause motion/).click();
   await p.waitForTimeout(250);
   await idle();
@@ -106,6 +114,11 @@ try {
     await button(/AEON home/).click();
     console.log('No overflow', width);
   }
+  await p.goto(url + '/study');
+  await checkWidth();
+  await p.getByRole('link', { name: 'My vault' }).click();
+  await button(/Open Testnet vault/).waitFor();
+  await checkWidth();
   await p.goto(url + '/lab');
   await p.getByText('Vault Contract Version', { exact: true }).waitFor();
   await checkWidth();

@@ -1,0 +1,104 @@
+.friend {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 340/220;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .body,
+  .twinkle,
+  .blink,
+  .heart,
+  .pencil,
+  .letter,
+  .ring,
+  .dial {
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  .body {
+    animation: drift 4s ease-in-out infinite;
+  }
+  .twinkle {
+    animation: gleam 2.9s ease-in-out infinite;
+  }
+  .blink {
+    animation: blink 5.7s ease-in-out infinite;
+  }
+  .heart {
+    animation: beat 2.6s ease-in-out infinite;
+  }
+  .pencil {
+    animation: rock 3s ease-in-out infinite;
+  }
+  .letter,
+  .dial {
+    transition: transform 0.36s cubic-bezier(0.22, 0.84, 0.34, 1.48);
+  }
+  .friend:hover .wave {
+    animation: rock 0.45s ease-in-out 2;
+  }
+  .friend:hover .ring {
+    animation: rock 0.15s ease-in-out 4;
+  }
+  .friend:hover .toss {
+    animation: toss 0.65s ease-in-out;
+  }
+  .friend:hover .letter {
+    transform: translateY(-13px);
+  }
+  .friend:hover .dial {
+    transform: rotate(120deg);
+  }
+  .friend:hover .heart {
+    animation-duration: 0.56s;
+  }
+  .friend:hover .pencil {
+    animation-duration: 0.68s;
+  }
+}
+@keyframes drift {
+  50% {
+    transform: translateY(-4px) rotate(1.2deg);
+  }
+}
+@keyframes gleam {
+  50% {
+    opacity: 0.65;
+    transform: scale(0.97);
+  }
+}
+@keyframes blink {
+  0%,
+  42%,
+  46%,
+  100% {
+    transform: scaleY(1);
+  }
+  44% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes beat {
+  50% {
+    transform: scale(1.11);
+  }
+}
+@keyframes rock {
+  25% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes toss {
+  45% {
+    transform: translateY(-12px) scaleX(0.35);
+  }
+}
+
+:global(html[data-still]) .friend .letter,
+:global(html[data-still]) .friend .dial {
+  transform: none;
+}
