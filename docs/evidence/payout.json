@@ -1,30 +1,30 @@
 {
-  "vault": "CAL7P53PUQM3HUMCI46CDBTXXVTC23CSCMWYH4IRRZKKBT27HBNTIIVO",
+  "vault": "CA3PHIWILGTAYQDK5O7RHLXS4MVSSBDJKPMGPGJUBNIMY2YY4R3RGZWF",
   "receipts": [
-    "79e99c12e0e3184f2415c7ec37d23d2595f4925fbe6f01f4fb5fc35f11f94833",
-    "f1a1f51aa52efaca194b08fe1e918899e75309f28dde29893f00e7d506bb5306",
-    "ebeb5ebb6784c9527604cf021d59082fdb77e77815ad360fce102c2f6ee9f70c",
-    "423bcec93d2bb3b0d02ae87275367d4957049508f68aa1836c7c218fbe02948a"
+    "e123cc23c7a980ef57d6bba5b3bf8a565755a8d997527c80877489bfbf005511",
+    "8c6f49269e8d6521330d6e40369062dcfd31bb6a0a2320928541b6554cc1874a",
+    "b811cd9f3122cd566f743a996177bf71102f4a3b96ba853cd48fdd64ace3ab41",
+    "4b2f382552227e326bfe17e663d3bdce9bb99ddb917cb21f1f433dea426ef6c3"
   ],
-  "tx": "https://horizon-testnet.stellar.org/transactions/be5b1d741f6b0457f722229b984c3d2ea17d12ce11a4b4282dc91ef6a94d5c4e",
+  "tx": "https://horizon-testnet.stellar.org/transactions/533a0f72f983129490163596bf0c12b1981e62c97169e9e71c60952c838de30a",
   "credit": {
     "_links": {
       "operation": {
-        "href": "https://horizon-testnet.stellar.org/operations/27266483914588161"
+        "href": "https://horizon-testnet.stellar.org/operations/27267166814396417"
       },
       "succeeds": {
-        "href": "https://horizon-testnet.stellar.org/effects?order=desc&cursor=27266483914588161-2"
+        "href": "https://horizon-testnet.stellar.org/effects?order=desc&cursor=27267166814396417-2"
       },
       "precedes": {
-        "href": "https://horizon-testnet.stellar.org/effects?order=asc&cursor=27266483914588161-2"
+        "href": "https://horizon-testnet.stellar.org/effects?order=asc&cursor=27267166814396417-2"
       }
     },
-    "id": "0027266483914588161-0000000002",
-    "paging_token": "27266483914588161-2",
-    "account": "GDLRRYIXQUJ6VRYFRW2CFRUKFSNUXNH7LQORDHJG4WVYMIFJ7SC6LTDC",
+    "id": "0027267166814396417-0000000002",
+    "paging_token": "27267166814396417-2",
+    "account": "GA3HVH5LLMQBSJYALMNIN7MAKUZC6F26KDOX6G2M7WXNMGCYZS6HQ2M7",
     "type": "account_credited",
     "type_i": 2,
-    "created_at": "2026-12-20T11:27:01Z",
+    "created_at": "2026-12-20T11:40:16Z",
     "asset_type": "native",
     "amount": "6.0000000"
   }
