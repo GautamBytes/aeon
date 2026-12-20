@@ -7,3 +7,4 @@
 - [Field notebook](study.md)
 - [Portable judge experience](portable.md)
 - [Protected handoff and storage](protection.md)
+- [Public website and browser wallet](hosted.md)

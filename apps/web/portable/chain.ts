@@ -7,6 +7,7 @@ import {
   Networks,
   StrKey,
   TransactionBuilder,
+  type Transaction,
   nativeToScVal,
   scValToNative,
   xdr,
@@ -125,6 +126,21 @@ async function simulate(account: Account, id: string, method: string, args: xdr.
   return { tx, sim, value: scValToNative(sim.result.retval) };
 }
 
+export { rpc, track, xlm, bytes, address, read, simulate, verificationKey, struct };
+
+export async function registryFor(vault: string) {
+  if (!StrKey.isValidContract(vault)) throw Error('Enter a valid vault address.');
+  const { executable } = await read(() => rpc.getContractInstance(vault));
+  if (
+    executable.type === 'contractExecutableExternalRef' &&
+    executable.externalRef.tag.toStringStrict() === track
+  ) {
+    const owner = Address.fromScAddress(executable.externalRef.executableOwner).toString();
+    if (registries.has(owner)) return owner;
+  }
+  throw Error('This vault is outside the supported AEON Testnet registries.');
+}
+
 export async function inspect(c: Claim, recipient: string) {
   if (!StrKey.isValidEd25519PublicKey(recipient))
     throw Error('Choose an active Stellar Testnet G address.');
@@ -135,16 +151,10 @@ export async function inspect(c: Claim, recipient: string) {
     c.shareBps > 10000
   )
     throw Error('Invalid vault or share.');
-  const [account, { executable }] = await Promise.all([
+  const [account] = await Promise.all([
     read(() => rpc.getAccount(recipient)),
-    read(() => rpc.getContractInstance(c.vault)),
+    registryFor(c.vault),
   ]);
-  if (
-    executable.type !== 'contractExecutableExternalRef' ||
-    !registries.has(Address.fromScAddress(executable.externalRef.executableOwner).toString()) ||
-    executable.externalRef.tag.toStringStrict() !== track
-  )
-    throw Error('This vault is outside the supported AEON Testnet registries.');
   const query = async (method: string, args: xdr.ScVal[] = []) =>
     (await simulate(account, c.vault, method, args)).value;
   const [cfg, seconds, spent, balance]: [Config, bigint, boolean, bigint] = await Promise.all([
@@ -175,9 +185,10 @@ export async function inspect(c: Claim, recipient: string) {
   return { remaining, amount: formatXlm(expected), spent: false };
 }
 
-export function wallet() {
-  const signer = Keypair.random();
-  const id = signer.publicKey();
+type ExternalSigner = { address: string; sign: (transaction: Transaction) => Promise<Transaction> };
+export function wallet(external?: ExternalSigner) {
+  const signer = external ? null : Keypair.random();
+  const id = external?.address ?? signer!.publicKey();
   let funding: Promise<void> | undefined;
   let busy = false;
   let pending: { key: string; hash: string } | undefined;
@@ -203,9 +214,10 @@ export function wallet() {
         if (expected !== undefined && formatXlm(value) !== expected)
           throw Error('The quote changed. Check the card again.');
         const prepared = assembleTransaction(tx, sim).build();
-        prepared.sign(signer);
+        if (signer) prepared.sign(signer);
+        const signed = external ? await external.sign(prepared) : prepared;
         pending = { key, hash: Buffer.from(prepared.hash()).toString('hex') };
-        const result = await rpc.sendTransaction(prepared).catch(() => null);
+        const result = await rpc.sendTransaction(signed).catch(() => null);
         if (result?.status === 'ERROR' || result?.status === 'TRY_AGAIN_LATER') {
           pending = undefined;
           throw Error('Testnet rejected the transaction. Check the ledger before retrying.');
@@ -236,6 +248,10 @@ export function wallet() {
     }
   }
   async function fund() {
+    if (external) {
+      await read(() => rpc.getAccount(id));
+      return;
+    }
     if (!funding)
       funding = (async () => {
         const result = await fetch('https://friendbot.stellar.org/?addr=' + id, {
@@ -253,6 +269,12 @@ export function wallet() {
   return {
     address: id,
     fund,
+    async manage(destination: string, method: string, args: xdr.ScVal[] = []) {
+      const key = [destination, method, ...args.map((arg) => arg.toXDR('base64'))].join(':');
+      const receipt = await send(key, destination, method, args);
+      completed.delete(key);
+      return { hash: receipt.hash };
+    },
     async create(seconds: number) {
       if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 31536000)
         throw Error('Invalid waiting period.');

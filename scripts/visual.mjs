@@ -6,7 +6,7 @@ import path from 'node:path';
 const out = path.resolve(process.env.AEON_EVIDENCE || 'output/verification');
 await mkdir(out, { recursive: true });
 const port = Number(process.env.AEON_PORT || 3000);
-const url = 'http://localhost:' + port;
+const url = process.env.AEON_SITE || 'http://localhost:' + port;
 const browser = await chromium.launch({ channel: process.env.AEON_CHANNEL || undefined });
 const errors = [];
 try {
@@ -17,7 +17,7 @@ try {
       ? { recordVideo: { dir: out, size: { width: 1440, height: 950 } } }
       : {}),
   });
-  p.setDefaultTimeout(10000);
+  p.setDefaultTimeout(45000);
   p.on('pageerror', (e) => errors.push(e.message));
   const shot = async (name) => {
     await p.screenshot({
@@ -41,6 +41,19 @@ try {
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(1000);
   await checkWidth();
+  if (process.env.AEON_SITE) {
+    await shot('home');
+    await button(/Watch our story/).click();
+    await p.waitForFunction(() => document.querySelector('video').currentTime > 0);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(
+      () => document.querySelector('video').paused && !document.querySelector('dialog').open,
+    );
+    await button(/Create a vault/).click();
+    assert.ok(p.url().endsWith('/vault/'));
+    await p.goBack();
+    await note.waitFor();
+  }
   const target = p.locator('h1 em');
   const normal = await target.evaluate((e) => getComputedStyle(e).color);
   await target.hover();
@@ -114,12 +127,14 @@ try {
     await button(/AEON home/).click();
     console.log('No overflow', width);
   }
-  await p.goto(url + '/study');
-  await checkWidth();
-  await p.getByRole('link', { name: 'My vault' }).click();
-  await button(/Open Testnet vault/).waitFor();
-  await checkWidth();
-  await p.goto(url + '/lab');
+  if (!process.env.AEON_SITE) {
+    await p.goto(url + '/study');
+    await checkWidth();
+    await p.getByRole('link', { name: 'My vault' }).click();
+    await button(/Open Testnet vault/).waitFor();
+    await checkWidth();
+  }
+  await p.goto(url + '/lab/');
   await p.getByText('Vault Contract Version', { exact: true }).waitFor();
   await checkWidth();
   await idle();

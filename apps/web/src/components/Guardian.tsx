@@ -43,7 +43,12 @@ export function Guardian() {
           Only the designated account can delay a payout. You cannot change the split, collect funds
           or cancel an existing payment.
         </p>
-        <p>Open this page in your own browser profile, separate from the owner.</p>
+        <p>
+          Open this page in your own browser profile, separate from the owner.{' '}
+          {process.env.NEXT_PUBLIC_AEON_STATIC === '1' &&
+            !varialAddress() &&
+            'Keep this tab open. Refreshing loses the temporary guardian key.'}
+        </p>
       </aside>
       <article>
         <fieldset disabled={pending}>

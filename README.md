@@ -1,16 +1,24 @@
 # AEON | Rehearse a digital inheritance on Stellar
 
-[Try the browser demo](https://gautambytes.github.io/aeon/try.html) · [Open the recovery kit](https://gautambytes.github.io/aeon/recover.html) · [Watch the 2:56 film](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf) · [Testnet evidence](docs/RESULTS.md)
+[Open AEON](https://gautambytes.github.io/aeon/) · [Try the browser demo](https://gautambytes.github.io/aeon/try.html) · [Open the recovery kit](https://gautambytes.github.io/aeon/recover.html) · [Film and receipts](https://gautambytes.github.io/aeon/evidence/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf) · [Testnet evidence](docs/RESULTS.md)
 
 What would someone need to collect their share if you stopped checking in? AEON lets an owner deposit test XLM and issue a private card to each heir. A second browser can read one card, check the sealed plan and receive that share after inactivity. The owner never gives the heir their account secret.
 
-**Testnet prototype only.** Use fictional labels. A copied plain card can be used by someone else. Protected exports require a separate unlock code. Inactivity does not establish death. This does not create a legal will. By default the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Varial with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
+**Testnet prototype only.** Use fictional labels. A copied plain card can be used by someone else. Protected exports require a separate unlock code. Inactivity does not establish death. This does not create a legal will. When running the optional Next.js version, the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Varial with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
 
 [Competitive field](docs/stellar-field.md) · [Market landscape](docs/market-landscape.md) · [Commercial plan](docs/commercial-plan.md) · [Pilot calculator](docs/pilot.html) · [Engineering review](docs/engineering-review.md)
 
 **Distribution rule.** Fund through the app before payouts begin. The first payout freezes the allocation balance. The final heir receives the unpaid part of that snapshot, including rounding. Only the owner can recover later direct transfers after all shares settle. Earlier deployed vaults retain the old final-balance rule. See [the financial checks](docs/financial-checks.md). Previous recordings use the former Freighter name. The current client uses Varial.
 
 [Field notebook](apps/web/public/field-kit.html) · [Two-pair study plan](docs/PILOT.md) · [Problem evidence](docs/problem-evidence.md). Use the notebook only for coded notes. The /study timer is practice only.
+
+## Use the live app
+
+[Create a vault](https://gautambytes.github.io/aeon/vault/) and choose a short interval. Deposit free Testnet XLM, set the split, and save your cards, encrypted backup and separate unlock details before leaving the page. Open [Claim a share](https://gautambytes.github.io/aeon/claim/) in another profile. The [guardian](https://gautambytes.github.io/aeon/guardian/) can request a temporary hold. [The lab](https://gautambytes.github.io/aeon/lab/) generates disposable samples and checks a proof on Testnet.
+
+The public app builds proofs and signs in the browser. Disposable keys are held in memory in one tab. Refreshing, closing or leaving the app discards them. A public vault ID supports read-only inspection. For ongoing wallet control connect a funded Varial Testnet account before creating the vault. A passkey on a temporary wallet checks device approval locally for check-ins. It cannot restore the wallet or enforce an independent on-chain policy.
+
+See [deployment and verification](docs/HOSTED.md). The film, receipts and interactive replay live separately from the home page.
 
 ## Protect a card or backup
 

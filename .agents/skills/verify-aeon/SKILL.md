@@ -41,3 +41,5 @@ See the [portable verification guide](features/portable.md) for the single-file 
 ## Protected handoff
 
 [Protected cards and storage](features/protection.md) covers file encryption, credentials, wrong-file rejection, backup rehearsal, replacement and Testnet storage estimates. Never put unlock codes, key files or owner passphrases in a report or screenshot.
+
+For the GitHub Pages build and separate browser adapters, see [public website verification](features/hosted.md).

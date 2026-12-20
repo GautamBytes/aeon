@@ -7,6 +7,9 @@ import o from './Orbit.module.css';
 
 type Section = 'owner' | 'heir' | 'guardian';
 type Page = Section | 'welcome' | 'lab' | 'study';
+const hosted = process.env.NEXT_PUBLIC_AEON_STATIC === '1';
+const home = hosted ? './' : '/';
+const paths = { owner: 'vault/', heir: 'claim/', guardian: 'guardian/', lab: 'lab/' };
 const routes = [
   ['owner', 'My vault'],
   ['heir', 'Claim a share'],
@@ -99,13 +102,13 @@ export function Navigation({
     </>
   );
   return (
-    <header className={o.nav}>
+    <header className={o.nav} data-hosted={hosted || undefined}>
       {move ? (
         <button className={o.logo} aria-label="AEON home" onClick={() => move('welcome')}>
           {logo}
         </button>
       ) : (
-        <a href="/" className={o.logo} aria-label="AEON home">
+        <a href={home} className={o.logo} aria-label="AEON home">
           {logo}
         </a>
       )}
@@ -115,17 +118,35 @@ export function Navigation({
             <>
               <Badge name={key} />
               <span>{name}</span>
+              {hosted && (
+                <span className={o.short} aria-hidden="true">
+                  {key === 'owner'
+                    ? 'Vault'
+                    : key === 'heir'
+                      ? 'Claim'
+                      : key === 'guardian'
+                        ? 'Guardian'
+                        : 'Lab'}
+                </span>
+              )}
             </>
           );
           return move && key !== 'lab' ? (
-            <button key={key} data-item={key} aria-pressed={page === key} onClick={() => move(key)}>
+            <button
+              key={key}
+              data-item={key}
+              aria-label={name}
+              aria-pressed={page === key}
+              onClick={() => move(key)}
+            >
               {content}
             </button>
           ) : (
             <a
               data-item={key}
+              aria-label={name}
               aria-current={page === key ? 'page' : undefined}
-              href={key === 'lab' ? '/lab' : '/?view=' + key}
+              href={hosted ? paths[key] : key === 'lab' ? '/lab' : '/?view=' + key}
               target={move ? '_blank' : undefined}
               rel="noreferrer"
               key={key}
@@ -134,6 +155,25 @@ export function Navigation({
             </a>
           );
         })}
+        {hosted && (
+          <a data-item="demo" href="try/" target="_blank" rel="noreferrer" aria-label="Try Demo">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 36 36"
+              fill="#ff9e93"
+              stroke="#211937"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            >
+              <rect x="2" y="5" width="32" height="26" rx="7" transform="rotate(-6 18 18)" />
+              <path d="M14 11L25 18L14 25Z" fill="#ffdf51" />
+            </svg>
+            <span>Try Demo</span>
+            <span className={o.short} aria-hidden="true">
+              Demo
+            </span>
+          </a>
+        )}
       </nav>
       <div className={o.end}>
         <span className={o.live}>
@@ -141,7 +181,7 @@ export function Navigation({
           Stellar Testnet
         </span>
         {children || (
-          <a className={o.back} href="/">
+          <a className={o.back} href={home}>
             <Badge name="home" /> Back home
           </a>
         )}
@@ -212,13 +252,30 @@ export function Footer() {
           <Planet happy={happy} />
           <span>{happy ? 'right back at you!' : 'give me a little love'}</span>
         </button>
-        <div className={o.links}>
-          <a href="/lab" target="_blank" rel="noreferrer">
+        <div className={o.links} data-hosted={hosted || undefined}>
+          <a href={hosted ? paths.lab : '/lab'} target="_blank" rel="noreferrer">
             Evidence lab ↗
           </a>
-          <a href="/study" target="_blank" rel="noreferrer">
-            Usability study ↗
-          </a>
+          {hosted ? (
+            <>
+              <a href="evidence/" target="_blank" rel="noreferrer">
+                Test results ↗
+              </a>
+              <a href="recover/" target="_blank" rel="noreferrer">
+                Recovery kit ↗
+              </a>
+              <a href="AEON-pitch.pdf" target="_blank" rel="noreferrer">
+                Pitch deck ↗
+              </a>
+              <a href="https://github.com/GautamBytes/aeon" target="_blank" rel="noreferrer">
+                GitHub ↗
+              </a>
+            </>
+          ) : (
+            <a href="/study" target="_blank" rel="noreferrer">
+              Usability study ↗
+            </a>
+          )}
           <Motion />
         </div>
         <button
@@ -244,7 +301,11 @@ export function Footer() {
       </div>
       <div className={o.bottom}>
         <span>Stellar Testnet only · Use fictional data. No real assets or legal will.</span>
-        <span>Disposable wallet access ends with the session or server.</span>
+        <span>
+          {hosted
+            ? 'Keep this tab open while using a disposable wallet.'
+            : 'Disposable wallet access ends with the session or server.'}
+        </span>
       </div>
     </footer>
   );

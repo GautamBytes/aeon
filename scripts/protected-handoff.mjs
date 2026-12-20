@@ -17,7 +17,17 @@ const dir = await mkdtemp(join(tmpdir(), 'aeon-locked-'));
 const out = resolve(process.env.AEON_EVIDENCE || 'output/verification');
 await mkdir(out, { recursive: true });
 const port = process.env.AEON_PORT || '35333';
-const url = 'http://localhost:' + port;
+const hosted = process.env.AEON_SITE;
+const url = hosted || 'http://localhost:' + port;
+if (
+  hosted &&
+  ![
+    'http://localhost:35443/aeon',
+    'http://localhost:35446/aeon',
+    'https://gautambytes.github.io/aeon',
+  ].includes(hosted)
+)
+  throw Error('Unexpected Testnet site');
 const traffic = [],
   events = [],
   errors = [],
@@ -54,7 +64,7 @@ const shot = async (p, n) =>
 let b, server;
 async function page(width = 1280) {
   const p = await b.newPage({ viewport: { width, height: 900 } });
-  p.setDefaultTimeout(25000);
+  p.setDefaultTimeout(hosted ? 120000 : 25000);
   p.on('pageerror', (e) => errors.push(e.name));
   p.on('request', (r) => traffic.push(r.url() + ' ' + (r.postData() || '')));
   p.on('response', async (r) => {
@@ -63,7 +73,10 @@ async function page(width = 1280) {
       if (d?.hash) events.push({ operation: r.request().postDataJSON().action, hash: d.hash });
     }
   });
-  await p.goto(url);
+  p.on('console', (m) => {
+    if (m.type() === 'error') console.log('Browser error', m.text().slice(0, 96));
+  });
+  await p.goto(url + '/');
   return p;
 }
 async function prepare(p, replace) {
@@ -101,7 +114,11 @@ async function prepare(p, replace) {
   await btn(p, /Open backup/).click();
   await p.getByText(/Backup rehearsal passed/).waitFor();
   await shot(p, 'protected-review');
-  await act(p, replace ? /Replace all/ : /Seal on Testnet/, btn(p, /Enable passkey/));
+  await act(
+    p,
+    replace ? /Replace all/ : /Seal on Testnet/,
+    btn(p, /Enable passkey|Check in with passkey/),
+  );
   for (let n = 1; n <= 2; n++) {
     const exported = await content(link(p, new RegExp('Save card ' + n)));
     const c = credentials[n - 1];
@@ -125,27 +142,29 @@ async function enter(p, c, img) {
   await checkPrivate(p);
 }
 try {
-  assert.ok(
-    !(await fetch(url).then(
-      () => true,
-      () => false,
-    )),
-    'Choose an unused port',
-  );
-  server = spawn(
-    process.execPath,
-    ['node_modules/next/dist/bin/next', 'start', '-H', 'localhost', '-p', port],
-    { cwd: 'apps/web', stdio: 'inherit' },
-  );
-  for (let i = 0; i < 80; i++) {
-    if (
-      await fetch(url).then(
-        (r) => r.ok,
+  if (!hosted) {
+    assert.ok(
+      !(await fetch(url).then(
+        () => true,
         () => false,
+      )),
+      'Choose an unused port',
+    );
+    server = spawn(
+      process.execPath,
+      ['node_modules/next/dist/bin/next', 'start', '-H', 'localhost', '-p', port],
+      { cwd: 'apps/web', stdio: 'inherit' },
+    );
+    for (let i = 0; i < 80; i++) {
+      if (
+        await fetch(url).then(
+          (r) => r.ok,
+          () => false,
+        )
       )
-    )
-      break;
-    await wait(300);
+        break;
+      await wait(300);
+    }
   }
   b = await chromium.launch({ channel: process.env.AEON_CHANNEL || undefined });
   const o = await page();
@@ -174,15 +193,51 @@ try {
   await o.waitForFunction(() => !document.querySelector('article fieldset:disabled'));
   console.log('Vault and isolated registry renewals confirmed.');
 
-  await o.reload();
-  await act(o, /Resume vault/, btn(o, /Enable passkey/));
-  await o.getByLabel('Restore private backup').setInputFiles(json(old.backup));
-  await o.getByLabel('Backup passphrase', { exact: true }).fill(old.passphrase);
-  await act(o, /Open backup/, link(o, /Save card 1/));
-  assert.ok((await content(link(o, /Save card 1/))) === old.credentials[0].text);
-  assert.equal(await btn(o, /Show code/).count(), 0);
-  await checkPrivate(o);
-  console.log('Restored original encrypted cards without exposing unlock codes');
+  if (hosted) {
+    const c = await o.context().newCDPSession(o);
+    await c.send('WebAuthn.enable');
+    await c.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    });
+    await act(o, /Enable passkey/, btn(o, /Check in with passkey/));
+    await act(o, /Check in with passkey/, link(o, /Check-in/));
+    if (!process.argv.includes('--skip-hold')) {
+      const g = await page();
+      await act(g, /Guardian/, btn(g, /Get guardian/));
+      await act(g, /Get guardian/, g.locator('article code').first());
+      const address = await g.locator('article code').first().innerText();
+      await o.getByText('Timing and emergency guardian').click();
+      await o.getByLabel('Guardian public address').fill(address);
+      await act(o, /Assign guardian/, link(o, /Guardian assigned/));
+      await g.getByLabel('Vault ID').fill(old.vault);
+      await act(g, /Inspect vault/, btn(g, /Apply emergency/));
+      await act(g, /Apply emergency/, g.getByText(/Hold active/));
+      await act(o, /Refresh vault/, o.getByText(/Emergency hold · 300s/));
+      await act(o, /Revoke guardian/, link(o, /Guardian removed/));
+    }
+    await o.waitForFunction(() => !document.querySelector('article fieldset:disabled'));
+    await btn(o, /AEON home/).click();
+    await btn(o, /Return to vault/).click();
+    await btn(o, /Edit split/).waitFor();
+    console.log('Confirmed owner check-in. Navigation retained the wallet.');
+  } else {
+    await o.reload();
+    await act(o, /Resume vault/, btn(o, /Enable passkey/));
+    await o.getByLabel('Restore private backup').setInputFiles(json(old.backup));
+    await o.getByLabel('Backup passphrase', { exact: true }).fill(old.passphrase);
+    await act(o, /Open backup/, link(o, /Save card 1/));
+    assert.ok((await content(link(o, /Save card 1/))) === old.credentials[0].text);
+    assert.equal(await btn(o, /Show code/).count(), 0);
+    await checkPrivate(o);
+    console.log('Restored original encrypted cards without exposing unlock codes');
+  }
   await act(o, /Edit split/, btn(o, /Prepare cards/));
   const current = await prepare(o, true);
   assert.equal(current.vault, old.vault);
@@ -205,37 +260,54 @@ try {
   await btn(heir, /Claim test/).waitFor({ timeout: 90000 });
   await act(heir, /Claim test/, heir.getByText('Received 6 XLM'));
   const first = await link(heir, /View payout/).getAttribute('href');
-  const other = await page();
-  await act(other, /Guardian/, btn(other, /Get guardian/));
-  await act(other, /Get guardian/, other.locator('article code').first());
-  const recipient = await other.locator('article code').first().innerText();
-  const second = current.credentials[1];
-  await writeFile(join(dir, 'card.json'), second.text, { mode: 0o600 });
-  await writeFile(join(dir, 'key.json'), second.key, { mode: 0o600 });
-  const cli = (submit) => {
-    const r = spawnSync(
-      process.execPath,
-      [
-        'packages/sdk/scripts/recover.ts',
-        '--recipient',
-        recipient,
-        '--card',
-        join(dir, 'card.json'),
-        '--code-stdin',
-        '--key-file',
-        join(dir, 'key.json'),
-        ...(submit ? ['--submit'] : []),
-      ],
-      { input: second.code, encoding: 'utf8', timeout: 150000 },
-    );
-    assert.ok(!secrets.some((s) => (r.stdout + r.stderr).includes(s)));
-    assert.equal(r.status, 0, r.stderr);
-    return JSON.parse(r.stdout);
-  };
-  const quote = cli(false);
-  assert.ok(!quote.submitted && quote.estimatedStroops === '40000000');
-  const result = cli(true);
-  assert.equal(result.paidStroops, quote.estimatedStroops);
+  let result;
+  if (hosted) {
+    const bob = await page(390);
+    await act(bob, /I have a card/, btn(bob, /Check card/));
+    await enter(bob, current.credentials[1]);
+    await act(bob, /Check card/, bob.getByText(/Your share/));
+    await act(bob, /Rehearse without/, bob.getByText(/Simulation passed for 4 XLM/));
+    await act(bob, /Claim test/, bob.getByText('Received 4 XLM'));
+    result = { hash: (await link(bob, /View payout/).getAttribute('href')).split('/').pop() };
+    await checkPrivate(bob);
+    assert.ok(!traffic.some((t) => t.includes('/api/estate') || t.includes('/api/cards')));
+    for (const href of await o
+      .locator('a[href*="horizon-testnet.stellar.org/transactions/"]')
+      .evaluateAll((as) => as.map((a) => a.href)))
+      events.push({ hash: href.split('/').pop() });
+  } else {
+    const other = await page();
+    await act(other, /Guardian/, btn(other, /Get guardian/));
+    await act(other, /Get guardian/, other.locator('article code').first());
+    const recipient = await other.locator('article code').first().innerText();
+    const second = current.credentials[1];
+    await writeFile(join(dir, 'card.json'), second.text, { mode: 0o600 });
+    await writeFile(join(dir, 'key.json'), second.key, { mode: 0o600 });
+    const cli = (submit) => {
+      const r = spawnSync(
+        process.execPath,
+        [
+          'packages/sdk/scripts/recover.ts',
+          '--recipient',
+          recipient,
+          '--card',
+          join(dir, 'card.json'),
+          '--code-stdin',
+          '--key-file',
+          join(dir, 'key.json'),
+          ...(submit ? ['--submit'] : []),
+        ],
+        { input: second.code, encoding: 'utf8', timeout: 150000 },
+      );
+      assert.ok(!secrets.some((s) => (r.stdout + r.stderr).includes(s)));
+      assert.equal(r.status, 0, r.stderr);
+      return JSON.parse(r.stdout);
+    };
+    const quote = cli(false);
+    assert.ok(!quote.submitted && quote.estimatedStroops === '40000000');
+    result = cli(true);
+    assert.equal(result.paidStroops, quote.estimatedStroops);
+  }
   await btn(o, /Refresh vault/).click();
   await o.getByText('Claimed 100%').waitFor();
   await o.locator('article').getByText('0 XLM', { exact: true }).waitFor();
@@ -256,9 +328,7 @@ try {
     join(out, 'settlement.json'),
     JSON.stringify({ vault: current.vault, events, first, second: result.hash }, null, 2),
   );
-  console.log(
-    'Protected card browser and CLI payouts settled. No credentials in observed requests or web storage.',
-  );
+  console.log('Protected payouts settled. No credentials in observed requests or web storage.');
 } finally {
   await b?.close();
   server?.kill();

@@ -26,6 +26,7 @@ jobs:
           stellar --version
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:local
+      - run: node scripts/website.mjs
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm verify:browser
       - run: node scripts/portable-test.mjs --chromium

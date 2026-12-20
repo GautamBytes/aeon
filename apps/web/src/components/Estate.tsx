@@ -25,11 +25,27 @@ import { payable, preview } from '@/lib/money';
 import { Courier, PostIcon } from './Post';
 import { Navigation, Footer, Badge } from './Orbit';
 import { Friend } from './Friends';
+import { Story } from './Story';
 import { Guardian } from './Guardian';
 type Claim = Awaited<ReturnType<typeof import('@/lib/cards').prepareClaim>>;
 type Review = { proof: Claim; recipient: string; state: Status };
 type Receipt = { name: string; hash: string };
 type View = 'welcome' | 'owner' | 'heir' | 'guardian';
+const hosted = process.env.NEXT_PUBLIC_AEON_STATIC === '1';
+const paths: Record<View, string> = {
+  welcome: './',
+  owner: 'vault/',
+  heir: 'claim/',
+  guardian: 'guardian/',
+};
+function activeView(): View {
+  const path = location.pathname;
+  return (
+    (Object.keys(paths) as View[]).find(
+      (key) => new URL(paths[key], document.baseURI).pathname === path,
+    ) ?? 'welcome'
+  );
+}
 type Plan = { root: string; cards: Card[]; bundle?: Bundle };
 async function prepareExports(data: Plan, bundle?: Bundle): Promise<Plan> {
   if (!bundle) return data;
@@ -97,7 +113,12 @@ async function loadCard(file: File) {
   }
   if (file.size > 25_000_000) throw Error('Choose a photo under 25 MB or the original JSON card.');
   const { prepareZXingModule, readBarcodes } = await import('zxing-wasm/reader');
-  prepareZXingModule({ overrides: { locateFile: () => '/api/reader' } });
+  prepareZXingModule({
+    overrides: {
+      locateFile: () =>
+        hosted ? new URL('app/zxing_reader.wasm', document.baseURI).href : '/api/reader',
+    },
+  });
   const scan = (input: File | ImageData) =>
     readBarcodes(input, { formats: ['QRCode'], tryHarder: true });
   let codes = await scan(file);
@@ -127,7 +148,13 @@ async function loadCard(file: File) {
 }
 
 export function Estate() {
-  const [view, go] = useState<View>('welcome');
+  const [view, go] = useState<View>(() => (hosted ? activeView() : 'welcome'));
+  const [watch, setWatch] = useState<{ id: string; data: Status }>();
+  function route(to: View) {
+    if (hosted && activeView() !== to)
+      window.history.pushState(null, '', new URL(paths[to], document.baseURI));
+    go(to);
+  }
   const [account, setAccount] = useState('');
   const [vault, setVault] = useState('');
   const [seconds, setSeconds] = useState(60);
@@ -185,7 +212,7 @@ export function Estate() {
         resetProtection();
         if (view === 'heir') changeQr('');
       }
-      go(to);
+      route(to);
       window.scrollTo(0, 0);
     }
   }
@@ -219,6 +246,12 @@ export function Estate() {
     if (!selected)
       throw Error('No session vault found. Paste your public vault ID or open a new vault.');
     const data = await request<Status>('status', { vault: selected });
+    if (hosted && (!session.address || session.address !== data.owner)) {
+      setWatch({ id: selected, data });
+      route('owner');
+      return;
+    }
+    setWatch(undefined);
     if (
       !session.address ||
       data.owner !== session.address ||
@@ -239,12 +272,13 @@ export function Estate() {
     setPrevious(undefined);
     setReplacing(false);
     setHeirs([{ label: '', percent: '' }]);
-    go('owner');
+    route('owner');
   }
   async function changeWallet() {
     if (external) disconnectVarial();
     else await connectVarial();
     resetProtection();
+    setWatch(undefined);
     setExternal(!!varialAddress());
     setAccount(varialAddress());
     setVault('');
@@ -257,7 +291,7 @@ export function Estate() {
     setFunded(false);
     setSealed(false);
     changeQr('');
-    go('welcome');
+    route('welcome');
   }
   function manage(action: string, label: string, fields: Record<string, unknown> = {}) {
     void run(label, async () => {
@@ -300,6 +334,7 @@ export function Estate() {
     setState(current);
   }
   async function create() {
+    setWatch(undefined);
     await wallet();
     const result = await request<{ vault: string; hash: string }>('create', { seconds });
     remember(result.vault);
@@ -359,6 +394,12 @@ export function Estate() {
     await refresh();
   }
   async function enroll() {
+    if (hosted) {
+      const { enrollDevice } = await import('../../hosted/passkey');
+      await enrollDevice(vault, account);
+      await refresh();
+      return;
+    }
     const { options } = await request<{
       options: Parameters<typeof startRegistration>[0]['optionsJSON'];
     }>('registerOptions', { vault });
@@ -368,7 +409,7 @@ export function Estate() {
   }
   async function heartbeat() {
     let response;
-    if (state?.enrolled) {
+    if (!hosted && state?.enrolled) {
       const { options } = await request<{
         options: Parameters<typeof startAuthentication>[0]['optionsJSON'];
       }>('heartbeatOptions', { vault });
@@ -434,7 +475,11 @@ export function Estate() {
       setRehearsed('');
       throw Error('Amount updated. Review the new payout before claiming.');
     }
-    const result = await request<Result>('claim', { ...proof, recipient });
+    const result = await request<Result>('claim', {
+      ...proof,
+      recipient,
+      reviewedAmount: preview(status, proof.shareBps),
+    });
     setOpened(false);
     setPaid(result);
     setQr('');
@@ -466,11 +511,40 @@ export function Estate() {
   }, [review, paid, view, busy]);
   useEffect(() => {
     const selected = new URLSearchParams(location.search).get('view');
+    if (hosted) {
+      if (selected === 'owner' || selected === 'heir' || selected === 'guardian') {
+        window.history.replaceState(null, '', new URL(paths[selected], document.baseURI));
+        go(selected);
+      }
+      return;
+    }
     if (selected === 'owner' || selected === 'heir' || selected === 'guardian') {
       go(selected);
       window.history.replaceState(window.history.state, '', '/');
     }
   }, []);
+  useEffect(() => {
+    if (!hosted) return;
+    function pop() {
+      if (lock.current) {
+        window.history.pushState(null, '', new URL(paths[view], document.baseURI));
+        return;
+      }
+      move(activeView());
+    }
+    function protect(e: BeforeUnloadEvent) {
+      if (busy || plan || previous || (!external && vault && state?.claimedBps !== 10000)) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    }
+    window.addEventListener('popstate', pop);
+    window.addEventListener('beforeunload', protect);
+    return () => {
+      window.removeEventListener('popstate', pop);
+      window.removeEventListener('beforeunload', protect);
+    };
+  }, [view, busy, plan, previous, external, vault, state]);
   const [drag, setDrag] = useState(false);
   function importFile(file?: File) {
     if (!file || lock.current) return;
@@ -563,9 +637,13 @@ export function Estate() {
                   I have a card
                 </button>
               </div>
-              <a className={s.quick} href="/portable/try.html" target="_blank" rel="noreferrer">
-                Try the 90-second rehearsal ↗
-              </a>
+              {hosted ? (
+                <Story />
+              ) : (
+                <a className={s.quick} href="/portable/try.html" target="_blank" rel="noreferrer">
+                  Try the 90-second rehearsal ↗
+                </a>
+              )}
               {activity}
             </div>
             <Courier />
@@ -663,6 +741,25 @@ export function Estate() {
                           </button>
                         </div>
                       )}
+                      {watch && (
+                        <div className={s.review}>
+                          <h3>Read-only vault</h3>
+                          <code>{watch.id}</code>
+                          <p>
+                            {watch.data.balance} XLM remaining ·{' '}
+                            {formatShare(watch.data.claimedBps)} claimed
+                          </p>
+                          <p>
+                            A public ID cannot restore a temporary key. Reconnect the original
+                            Varial account to manage its vault.
+                          </p>
+                          <button
+                            onClick={() => run('Refreshing the ledger', () => resume(watch.id))}
+                          >
+                            Refresh view
+                          </button>
+                        </div>
+                      )}
                       <h2>When can heirs claim?</h2>
                       <p>
                         Sealing your plan starts the clock. Each check-in restarts it. Once the
@@ -695,7 +792,9 @@ export function Estate() {
                       <p className={s.tip}>
                         {external
                           ? 'Confirm transactions in your funded Varial Testnet wallet.'
-                          : 'Friendbot provides free test XLM. This temporary wallet lasts two hours or until the server stops. For access on another device, connect Varial.'}
+                          : hosted
+                            ? 'Free test XLM from Friendbot. This tab holds your temporary wallet. Closing or reloading it loses the key. Connect Varial first for ongoing control.'
+                            : 'Friendbot provides free test XLM. This temporary wallet lasts two hours or until the server stops. For access on another device, connect Varial.'}
                       </p>
                       <button
                         onClick={() => run('Funding a test account and opening your vault', create)}
@@ -1002,7 +1101,9 @@ export function Estate() {
                           <p>
                             {external
                               ? 'Confirm check-ins in Varial.'
-                              : 'A passkey can authorize the local owner check-in.'}{' '}
+                              : hosted
+                                ? 'An optional device prompt checks your approval in this tab. Your temporary wallet signs. The passkey cannot restore the wallet.'
+                                : 'A passkey can authorize the local owner check-in.'}{' '}
                             After the first payout the plan is locked.
                           </p>
                           <button
@@ -1139,6 +1240,9 @@ export function Estate() {
                   .
                 </p>
                 <p>
+                  {hosted &&
+                    !external &&
+                    'Closing or refreshing this tab discards the temporary receiving key. '}
                   The recipient address and share become public at payout. Your signing seed stays
                   in this browser.
                 </p>
@@ -1169,7 +1273,10 @@ export function Estate() {
                       <h2>Read your card</h2>
                       <p>
                         Choose a JSON card or a photo of one QR (up to 25 MB). Use only AEON Testnet
-                        cards. The local prover receives your proof inputs.
+                        cards.{' '}
+                        {hosted
+                          ? 'Your browser creates the proof here.'
+                          : 'The local prover receives your proof inputs.'}
                       </p>
                       <label
                         className={s.drop}

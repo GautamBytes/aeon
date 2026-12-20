@@ -1,6 +1,6 @@
 # AEON · Testnet evidence · 20 December 2026
 
-[Interactive replay](https://gautambytes.github.io/aeon/#replay) · [Captioned film](https://gautambytes.github.io/aeon/AEON-film.mp4) · [Saved receipts](evidence/receipts.json)
+[Interactive replay](https://gautambytes.github.io/aeon/evidence/#replay) · [Captioned film](https://gautambytes.github.io/aeon/AEON-film.mp4) · [Saved receipts](evidence/receipts.json)
 
 ## Storage renewals on 20 December 2026
 

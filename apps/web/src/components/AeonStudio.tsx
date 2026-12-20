@@ -4,6 +4,8 @@ import styles from './Lab.module.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HeirSeal } from '@aeon/sdk';
 
+const hosted = process.env.NEXT_PUBLIC_AEON_STATIC === '1';
+
 type TabKey = 'vault' | 'seals' | 'claim' | 'governance';
 
 interface DeploymentPayload {
@@ -283,7 +285,7 @@ export function AeonStudio() {
     setLoadingDep(true);
     setDepError(null);
     try {
-      const res = await fetch('/api/deployment', { cache: 'no-store',signal:AbortSignal.timeout(20000) });
+      const res = hosted ? await (await import('../../hosted/lab')).snapshot() : await fetch('/api/deployment', { cache: 'no-store',signal:AbortSignal.timeout(20000) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Failed to fetch deployment');
       invalidateProof();
@@ -313,7 +315,7 @@ export function AeonStudio() {
     planRequest.current = request;
     setPlanLoading(true);
     try {
-      const res = await fetch('/api/plan', {
+      const res = hosted ? await (await import('../../hosted/lab')).generate(heirs) : await fetch('/api/plan', {
         method: 'POST',
         signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
@@ -399,7 +401,7 @@ export function AeonStudio() {
         throw new Error('Provide a Stellar recipient address (G...).');
       }
 
-      const res = await fetch('/api/prove', {
+      const res = hosted ? await (await import('../../hosted/lab')).prove(sealObj,targetRecipient,tamperSigBit,verifyOnTestnet) : await fetch('/api/prove', {
         method: 'POST',
         signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
@@ -417,7 +419,7 @@ export function AeonStudio() {
       setProveResult(json as ProveResponse);
     } catch (e) {
       if (request.signal.aborted) return;
-      setProveError(e instanceof Error ? e.message : 'Proof generation failed');
+      setProveError(e instanceof SyntaxError ? 'Invalid sample JSON.' : e instanceof Error ? e.message : 'Proof generation failed');
     } finally {
       if (!request.signal.aborted) setProveLoading(false);
     }
@@ -873,8 +875,7 @@ export function AeonStudio() {
           <div className="card no-print" style={{ marginBottom: 18 }}>
             <h2>Split a sample estate</h2>
             <p className="stat-sub" style={{ marginBottom: 14 }}>
-              Choose up to 16 heirs. Use 100 basis points for each 1% share. The lab server
-              generates disposable sample cards. Each QR contains a secret signing seed. Keep it
+              Choose up to 16 heirs. Use 100 basis points for each 1% share. {hosted?'This browser':'The lab server'} generates disposable sample cards. Each QR contains a secret signing seed. Keep it
               private. Editing the plan clears all cards. Generate them again before printing.
             </p>
 
@@ -981,7 +982,7 @@ export function AeonStudio() {
                 </div>
                 <div className="stat-sub" style={{ marginTop: 8 }}>
                   This draft exists only in the lab. To seal an estate on Stellar Testnet, start a
-                  new plan on the <a style={{textDecoration:"underline"}} href="/">home page</a>.
+                  new plan on the <a style={{textDecoration:"underline"}} href={hosted ? './' : '/'}>home page</a>.
                 </div>
               </div>
 
@@ -1061,8 +1062,7 @@ export function AeonStudio() {
             <div className="card">
               <h2>1. Pick a sample card and recipient</h2>
               <p className="stat-sub" style={{ marginBottom: 12 }}>
-                Use only disposable lab cards. This sends the entire credential, including the
-                signing seed, to the lab server. Never paste a live inheritance card or a real
+                Use only disposable lab cards. {hosted?'Proofs are built on your device. The optional Testnet check sends the proof and public inputs.':'This sends the entire credential, including the signing seed, to the lab server.'} Never paste a live inheritance card or a real
                 wallet secret here.
               </p>
 

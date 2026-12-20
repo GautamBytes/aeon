@@ -6,9 +6,9 @@ Imagine leaving two envelopes in a drawer. One for each of your children. Neithe
 
 I built AEON so a family can rehearse that handoff on Stellar Testnet. An owner sets a waiting period and a split. Each heir gets a private card and can choose a receiving account later. Nobody needs the owner’s recovery phrase.
 
-**[Try AEON in your browser](https://gautambytes.github.io/aeon/try.html)** · [Watch the 2:56 film](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf)
+**[Open AEON](https://gautambytes.github.io/aeon/)** · [See the evidence](https://gautambytes.github.io/aeon/evidence/) · **[Try the quick demo](https://gautambytes.github.io/aeon/try.html)** · [Watch the 2:56 film](https://gautambytes.github.io/aeon/evidence/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf)
 
-Choose the offline simulation for a quick tour. For real Testnet transactions, select Protect these cards and run the live example. It creates disposable accounts and uses free test XLM. Keep each unlock code apart from its card.
+On the homepage, choose Create a vault to set the timer, protect cards and manage a guardian. Your browser builds proofs and signs Testnet transactions. Keep disposable wallet tabs open. For a quick tour, choose Try Demo and run the offline simulation. For real Testnet transactions, select Protect these cards and run the live example. It creates disposable accounts and uses free test XLM. Keep each unlock code apart from its card.
 
 ## We closed the server before either heir claimed
 
@@ -16,7 +16,7 @@ We saved two encrypted cards, separate codes and key files, and the [standalone 
 
 - Chrome recovered [5.5 XLM from a JSON card](https://horizon-testnet.stellar.org/transactions/27559f3ea035069c207fe5ba82b0f9e6e08ce6d6e141ba1c1a24fe69ad3b4b14/effects).
 - A fresh session refused the spent card. Firefox recovered [4.5 XLM from a QR image](https://horizon-testnet.stellar.org/transactions/bb45f4bb323099d4d8092d75845f5c6d4f8ad978a0943e663c24f1249fb876b1/effects) to a separately funded address.
-- The vault ended at zero. This was a separate trial from the [60/40 handoff in the film](https://gautambytes.github.io/aeon/#replay).
+- The vault ended at zero. This was a separate trial from the [60/40 handoff in the film](https://gautambytes.github.io/aeon/evidence/#replay).
 
 ## How Stellar enforces the split
 

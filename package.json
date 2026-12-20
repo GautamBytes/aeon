@@ -25,7 +25,8 @@
     "verify:receipts": "node scripts/receipt-docs.mjs",
     "portable": "node scripts/portable.mjs",
     "storage:status": "cd apps/web && ../../packages/sdk/node_modules/.bin/tsx storage-check.mts",
-    "verify:protected": "node scripts/protected-handoff.mjs"
+    "verify:protected": "node scripts/protected-handoff.mjs",
+    "web:static": "pnpm portable && node scripts/website.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

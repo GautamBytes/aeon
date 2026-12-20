@@ -37,16 +37,28 @@ async function keyHash(key: Uint8Array): Promise<[bigint, bigint]> {
 }
 
 export async function makePair(vault: string, firstBps: number): Promise<[string, string]> {
+  const cards = await makeEnvelopes(vault, [
+    { label: 'Alex', shareBps: firstBps },
+    { label: 'Sam', shareBps: 10000 - firstBps },
+  ]);
+  return [JSON.stringify(cards[0]), JSON.stringify(cards[1])];
+}
+
+export async function makeEnvelopes(vault: string, heirs: { label: string; shareBps: number }[]) {
   if (
     !StrKey.isValidContract(vault) ||
-    !Number.isInteger(firstBps) ||
-    firstBps < 1 ||
-    firstBps >= 10000
+    heirs.length < 1 ||
+    heirs.length > 16 ||
+    heirs.some(
+      (h) =>
+        !h.label.trim() || h.label.length > 80 || !Number.isInteger(h.shareBps) || h.shareBps < 1,
+    ) ||
+    heirs.reduce((n, h) => n + h.shareBps, 0) !== 10000
   )
-    throw Error('Choose a valid vault and two positive shares.');
+    throw Error('Choose a valid vault and 1 to 16 named heirs with positive shares totaling 100%.');
   const cards: Envelope[] = [];
   const leaves = Array<bigint>(16).fill(0n);
-  for (const [i, b] of [firstBps, 10000 - firstBps].entries()) {
+  for (const [i, { label, shareBps: b }] of heirs.entries()) {
     const seed = crypto.getRandomValues(new Uint8Array(32));
     const salt = decimal(crypto.getRandomValues(new Uint8Array(31)));
     const { publicKey, secretKey } = ml_dsa65.keygen(seed);
@@ -54,7 +66,7 @@ export async function makePair(vault: string, firstBps: number): Promise<[string
     cards.push({
       v: 'AEON-SEAL-V1',
       vault,
-      l: i ? 'Sam' : 'Alex',
+      l: label.trim(),
       i,
       b,
       s: hex(seed),
@@ -78,10 +90,14 @@ export async function makePair(vault: string, firstBps: number): Promise<[string
     );
   }
   for (const card of cards) card.r = word(layer[0]);
-  return [JSON.stringify(cards[0]), JSON.stringify(cards[1])];
+  return cards;
 }
 
 export async function proveCard(text: string, recipient: string) {
+  return (await proveDetailed(text, recipient)).claim;
+}
+
+export async function proveDetailed(text: string, recipient: string) {
   const card = readCard(text);
   if (!StrKey.isValidEd25519PublicKey(recipient)) throw Error('Choose a valid Stellar recipient.');
   if (BigInt(card.c) >= 1n << 248n) throw Error('Invalid card salt.');
@@ -100,6 +116,7 @@ export async function proveCard(text: string, recipient: string) {
       pathIndices: card.pi,
     };
     const engine = resources.snarkjs.groth16;
+    const started = performance.now();
     const { proof, publicSignals } = await engine.fullProve(
       input,
       decode(resources.__AEON_WASM__),
@@ -108,6 +125,7 @@ export async function proveCard(text: string, recipient: string) {
       undefined,
       { singleThread: true },
     );
+    const proveMs = Math.round(performance.now() - started);
     const [tree, spentId, high, low, amount] = publicSignals;
     if (
       word(tree) !== root ||
@@ -134,11 +152,13 @@ export async function proveCard(text: string, recipient: string) {
       ]),
     );
     const options = { context: new TextEncoder().encode('AEON_P30_HEIR_SEAL') };
+    const signStart = performance.now();
     const signature = ml_dsa65.sign(message, secretKey, options);
+    const signMs = Math.round(performance.now() - signStart);
     if (!ml_dsa65.verify(signature, message, publicKey, options))
       throw Error('Local signing failed.');
     const { pi_a: a, pi_b: b, pi_c: c } = proof;
-    return {
+    const claim = {
       vault,
       root,
       shareBps,
@@ -151,6 +171,17 @@ export async function proveCard(text: string, recipient: string) {
         c: word(c[0]) + word(c[1]),
       },
     };
+    return {
+      claim,
+      proveMs,
+      signMs,
+      publicSignals,
+      publicInputsHex: publicSignals.map(word),
+      message,
+      signature,
+      publicKey,
+      options,
+    };
   } finally {
     secretKey.fill(0);
   }
@@ -158,4 +189,16 @@ export async function proveCard(text: string, recipient: string) {
 
 function decodeHex(value: string) {
   return Uint8Array.from(Buffer.from(value, 'hex'));
+}
+
+export async function sampleKeys(card: Envelope) {
+  const seed = decodeHex(card.s);
+  const { publicKey, secretKey } = ml_dsa65.keygen(seed);
+  seed.fill(0);
+  secretKey.fill(0);
+  const [hi, lo] = await keyHash(publicKey);
+  return {
+    pkHex: hex(publicKey),
+    nullifierHex: word(poseidon4([hi, lo, BigInt(card.c), 11404356n])),
+  };
 }

@@ -215,6 +215,9 @@ importers:
       '@fontsource/caveat':
         specifier: ^5.3.1
         version: 5.3.1
+      '@noble/curves':
+        specifier: 1.9.7
+        version: 1.9.7
       '@noble/post-quantum':
         specifier: 0.5.4
         version: 0.5.4
