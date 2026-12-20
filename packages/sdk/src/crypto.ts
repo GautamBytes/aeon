@@ -129,6 +129,25 @@ export async function generateBeneficiaryPlan(
   specs: HeirInputSpec[],
   options?: { allowPartial?: boolean },
 ): Promise<BeneficiaryPlan> {
+  if (specs.length > AEON_MAX_HEIRS) throw new Error('Too many heirs');
+  const seeds = specs.map(spec => spec.seedHex ?? randomBytes(32).toString('hex'));
+  const publicPlan = await generatePublicPlan(specs.map((spec, i) => {
+    if (!/^[0-9a-f]{64}$/i.test(seeds[i])) throw new Error('ML-DSA-65 seed must be 32 bytes');
+    const { publicKey } = ml_dsa65.keygen(Uint8Array.from(Buffer.from(seeds[i], 'hex')));
+    return { ...spec, pkHex: Buffer.from(publicKey).toString('hex') };
+  }), options);
+  return {
+    ...publicPlan,
+    seals: publicPlan.seals.map((seal, i) => ({ ...seal, seedHex: seeds[i] })),
+  };
+}
+
+export type PublicSeal = Omit<HeirSeal, 'seedHex'>;
+
+export async function generatePublicPlan(
+  specs: (Omit<HeirInputSpec, 'seedHex'> & { pkHex: string })[],
+  options?: { allowPartial?: boolean },
+) {
   if (specs.length === 0 || specs.length > AEON_MAX_HEIRS) {
     throw new Error(`Heir count must be 1..=${AEON_MAX_HEIRS}`);
   }
@@ -154,13 +173,8 @@ export async function generateBeneficiaryPlan(
 
   const leaves = Array<bigint>(AEON_MAX_HEIRS).fill(0n);
   const built = specs.map((spec, idx) => {
-    const seed = spec.seedHex
-      ? Uint8Array.from(Buffer.from(spec.seedHex, 'hex'))
-      : Uint8Array.from(randomBytes(32));
-    if (seed.length !== 32) {
-      throw new Error(`ML-DSA-65 seed must be 32 bytes (got ${seed.length})`);
-    }
-    const { publicKey } = ml_dsa65.keygen(seed);
+    if (!/^[a-f0-9]{3904}$/i.test(spec.pkHex)) throw new Error('Invalid ML-DSA-65 public key');
+    const publicKey = Buffer.from(spec.pkHex, 'hex');
     const claimSalt = spec.claimSalt
       ? BigInt(spec.claimSalt)
       : BigInt('0x' + randomBytes(31).toString('hex'));
@@ -173,7 +187,6 @@ export async function generateBeneficiaryPlan(
     return {
       spec,
       idx,
-      seedHex: Buffer.from(seed).toString('hex'),
       pkHex: Buffer.from(publicKey).toString('hex'),
       claimSalt: claimSalt.toString(),
       nullifierHex: toBe32Hex(nullifier),
@@ -191,7 +204,7 @@ export async function generateBeneficiaryPlan(
   }
   const merkleRootHex = toBe32Hex(layers[AEON_MERKLE_LEVELS][0]);
 
-  const seals: HeirSeal[] = built.map((item) => {
+  const seals: PublicSeal[] = built.map((item) => {
     const pathElements: string[] = [];
     const pathIndices: number[] = [];
     let cur = item.idx;
@@ -206,7 +219,6 @@ export async function generateBeneficiaryPlan(
       label: item.spec.label,
       leafIndex: item.idx,
       shareBps: item.spec.shareBps,
-      seedHex: item.seedHex,
       pkHex: item.pkHex,
       claimSalt: item.claimSalt,
       nullifierHex: item.nullifierHex,
@@ -321,7 +333,7 @@ export function loadEncodedVk(artifactsDir: string): EncodedVk {
  * using the precompiled `aeon_heir.wasm` + `aeon_heir_final.zkey`.
  */
 export async function proveHeirClaim(
-  seal: HeirSeal,
+  seal: Pick<PublicSeal, 'pkHex' | 'shareBps' | 'claimSalt' | 'pathElements' | 'pathIndices'>,
   artifactsDir: string,
 ): Promise<ProofResult> {
   const pkBytes = Uint8Array.from(Buffer.from(seal.pkHex, 'hex'));

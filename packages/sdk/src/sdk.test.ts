@@ -119,3 +119,15 @@ test('enforces 10,000 bps sum, round-trips compact QR seal, and builds canonical
   const hbDigest = buildCanonicalHeartbeatDigest(vaultId, 0);
   assert.equal(hbDigest.length, 32);
 });
+
+test('seed-free planning matches a private card and proves its exact root and nullifier', async () => {
+  const { generatePublicPlan } = await import('./crypto.ts');
+  const plan = await generateBeneficiaryPlan([{ label: 'A', shareBps: 10000 }]);
+  const { seedHex, ...witness } = plan.seals[0];
+  const publicPlan = await generatePublicPlan([witness]);
+  assert.deepEqual(publicPlan.seals, [witness]);
+  assert.equal(JSON.stringify(publicPlan).includes(seedHex), false);
+  const result = await proveHeirClaim(publicPlan.seals[0], ARTIFACTS_DIR);
+  assert.deepEqual(result.publicInputsHex.slice(0, 2), [witness.merkleRootHex, witness.nullifierHex]);
+  await assert.rejects(generatePublicPlan([{...witness, pkHex: 'bad'}]), /public key/);
+});
