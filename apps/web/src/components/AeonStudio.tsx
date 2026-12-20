@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HeirSeal } from '@aeon/sdk';
 
 type TabKey = 'vault' | 'seals' | 'claim' | 'governance';
@@ -233,7 +233,7 @@ export function AeonStudio() {
   const [depError, setDepError] = useState<string | null>(null);
 
   // Tab 2: Beneficiary Builder
-  const [heirs, setHeirs] = useState<HeirRow[]>([
+  const [heirs, setRows] = useState<HeirRow[]>([
     { label: 'Alice (Primary Heir)', shareBps: 6000 },
     { label: 'Bob (Secondary Heir)', shareBps: 2500 },
     { label: 'Carol (Trust Reserve)', shareBps: 1500 },
@@ -257,6 +257,32 @@ export function AeonStudio() {
   const [passkeyStatus, setPasskeyStatus] = useState<string | null>(null);
   const [passkeyErr, setPasskeyErr] = useState<string | null>(null);
 
+  const planRequest = useRef<AbortController | null>(null);
+  const proofRequest = useRef<AbortController | null>(null);
+
+  function invalidateProof() {
+    proofRequest.current?.abort();
+    setProveLoading(false);
+    setProveResult(null);
+    setProveError(null);
+  }
+
+  function invalidatePlan() {
+    planRequest.current?.abort();
+    setPlanLoading(false);
+    setPlan(null);
+    setPlanError(null);
+    setCopiedIdx(null);
+    setSelectedSealIdx(-1);
+    setCustomSealJson('');
+    invalidateProof();
+  }
+
+  function setHeirs(next: HeirRow[]) {
+    invalidatePlan();
+    setRows(next);
+  }
+
   async function loadDeployment() {
     setLoadingDep(true);
     setDepError(null);
@@ -264,6 +290,7 @@ export function AeonStudio() {
       const res = await fetch('/api/deployment', { cache: 'no-store' });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Failed to fetch deployment');
+      invalidateProof();
       setData(json as DeploymentPayload);
       if (json.deployment?.accounts?.aliceHeir) {
         setRecipient((prev) => prev || json.deployment.accounts.aliceHeir);
@@ -285,26 +312,32 @@ export function AeonStudio() {
   );
 
   async function handleGeneratePlan() {
+    invalidatePlan();
+    const request = new AbortController();
+    planRequest.current = request;
     setPlanLoading(true);
-    setPlanError(null);
     try {
       const res = await fetch('/api/plan', {
         method: 'POST',
+        signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ heirs }),
       });
       const json = await res.json();
+      if (request.signal.aborted) return;
       if (!res.ok) throw new Error(json.error ?? 'Failed to generate plan');
       const generated = json as GeneratedPlan;
+      invalidateProof();
       setPlan(generated);
       setSelectedSealIdx(0);
       if (generated.seals[0]) {
         setCustomSealJson(generated.seals[0].compactQrJson);
       }
     } catch (e) {
+      if (request.signal.aborted) return;
       setPlanError(e instanceof Error ? e.message : 'Failed to generate seals');
     } finally {
-      setPlanLoading(false);
+      if (!request.signal.aborted) setPlanLoading(false);
     }
   }
 
@@ -333,6 +366,7 @@ export function AeonStudio() {
 
   function loadSealIntoLab(idx: number, useCompactQr = true) {
     if (!plan || !plan.seals[idx]) return;
+    invalidateProof();
     setSelectedSealIdx(idx);
     if (useCompactQr) {
       setCustomSealJson(plan.seals[idx].compactQrJson);
@@ -340,21 +374,21 @@ export function AeonStudio() {
       const { qrSvg: _qr, qrBytes: _qb, compactQrJson: _cq, ...rawSeal } = plan.seals[idx];
       setCustomSealJson(JSON.stringify(rawSeal, null, 2));
     }
-    setProveResult(null);
-    setProveError(null);
     setTab('claim');
   }
 
   async function runProve(tamperSigBit: boolean) {
+    invalidateProof();
+    const request = new AbortController();
+    proofRequest.current = request;
     setProveLoading(true);
-    setProveError(null);
-    setProveResult(null);
     try {
       let sealObj: unknown = null;
       if (customSealJson.trim()) {
         sealObj = JSON.parse(customSealJson);
-      } else if (plan && plan.seals[selectedSealIdx]) {
-        sealObj = JSON.parse(plan.seals[selectedSealIdx].compactQrJson);
+        if (sealObj && typeof sealObj === 'object' && 'vault' in sealObj) {
+          throw new Error('This is a live estate card. Use Claim a share on the home page. The lab only accepts its own samples.');
+        }
       }
       if (!sealObj) {
         throw new Error(
@@ -362,14 +396,14 @@ export function AeonStudio() {
         );
       }
 
-      const targetRecipient =
-        recipient.trim() || data?.deployment.accounts.aliceHeir || '';
+      const targetRecipient = recipient.trim();
       if (!targetRecipient) {
         throw new Error('Provide a Stellar recipient address (G...).');
       }
 
       const res = await fetch('/api/prove', {
         method: 'POST',
+        signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           seal: sealObj,
@@ -380,12 +414,14 @@ export function AeonStudio() {
         }),
       });
       const json = await res.json();
+      if (request.signal.aborted) return;
       if (!res.ok) throw new Error(json.error ?? 'Proof generation failed');
       setProveResult(json as ProveResponse);
     } catch (e) {
+      if (request.signal.aborted) return;
       setProveError(e instanceof Error ? e.message : 'Proof generation failed');
     } finally {
-      setProveLoading(false);
+      if (!request.signal.aborted) setProveLoading(false);
     }
   }
 
@@ -438,7 +474,7 @@ export function AeonStudio() {
         challengeHex: null,
       });
       setPasskeyStatus(
-        'Registered hardware/platform secp256r1 (P-256) passkey — ready for Soroban heartbeat_passkey!',
+        'Registered a browser passkey for this local exercise.',
       );
     } catch (e) {
       setPasskeyErr(e instanceof Error ? e.message : 'Passkey registration failed');
@@ -474,7 +510,7 @@ export function AeonStudio() {
         challengeHex: bytesToHex(challenge),
       });
       setPasskeyStatus(
-        'Signed heartbeat with hardware secp256r1 passkey and normalized DER -> 64-byte low-S format for Soroban secp256r1_verify!',
+        'Signed the local challenge. No heartbeat was submitted.',
       );
     } catch (e) {
       setPasskeyErr(e instanceof Error ? e.message : 'Passkey signing failed');
@@ -485,15 +521,15 @@ export function AeonStudio() {
   const live = data?.liveOnChain;
 
   return (
-    <main className="container">
+    <main className="container technical-lab">
       <header className="header no-print">
         <div>
-          <h1 className="brand-title">AEON</h1>
+          <a href="/">← Back to AEON</a>
+          <h1 className="brand-title">AEON Testnet lab</h1>
           <p className="brand-sub">
-            Post-Quantum Living Trust &amp; ZK-Sealed Digital Estate Vault on Stellar
-            Protocol 30 (Bell). Beneficiaries remain hidden behind a Poseidon Merkle root
-            until inactivity unlock, then claim with BN254 Groth16 + NIST FIPS-204
-            ML-DSA-65.
+            Inspect a recorded Stellar Testnet estate and experiment with disposable
+            credentials. Lab simulations never move funds. A live claim publishes the
+            payout address and share. Use fictional names and test data only.
           </p>
         </div>
         <div className="pill-row">
@@ -583,7 +619,7 @@ export function AeonStudio() {
                   </div>
                 </div>
                 <div className="card">
-                  <div className="stat-label">Live Claim Fee &amp; Payout</div>
+                  <div className="stat-label">Recorded claim fee &amp; payout</div>
                   <div className="stat-value">
                     {stroopsToXlm(dep.metrics.alicePayoutStroops)}
                   </div>
@@ -809,12 +845,9 @@ export function AeonStudio() {
           <div className="card no-print" style={{ marginBottom: 18 }}>
             <h2>Beneficiary Distribution Builder (Up to 16 Heirs)</h2>
             <p className="stat-sub" style={{ marginBottom: 14 }}>
-              Generates real NIST FIPS-204 <strong>ML-DSA-65</strong> post-quantum keypairs
-              (1,952 B public key) and seals them into a depth-4 Poseidon Merkle tree.
-              Only the 32-byte Merkle root touches the blockchain; each heir receives a
-              printable offline Quantum Heir Seal whose compact QR (~460 B) encodes the
-              32-byte seed, claim salt, and Merkle inclusion path — and round-trips
-              directly into the Claim Lab.
+              The lab server generates disposable credentials for a sample plan.
+              Each QR contains a secret signing seed. Keep it private. Editing the
+              plan clears all cards. Generate them again before printing.
             </p>
 
             {heirs.map((heir, idx) => (
@@ -866,7 +899,7 @@ export function AeonStudio() {
                 marginTop: 14,
               }}
             >
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -890,7 +923,7 @@ export function AeonStudio() {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <button
                   type="button"
                   className="btn"
@@ -923,14 +956,13 @@ export function AeonStudio() {
           {plan && (
             <>
               <div className="card card-gold no-print" style={{ marginBottom: 18 }}>
-                <div className="stat-label">On-Chain Sealed Beneficiary Root (32 Bytes)</div>
+                <div className="stat-label">Draft beneficiary root (32 bytes)</div>
                 <div className="code-box mono" style={{ marginTop: 8 }}>
                   {plan.merkleRootHex}
                 </div>
                 <div className="stat-sub" style={{ marginTop: 8 }}>
-                  Pass this 32-byte Poseidon root to{' '}
-                  <span className="mono">AeonVault::seal_beneficiaries</span>. Zero heir
-                  identities, addresses, or share weights are revealed on-chain.
+                  This draft exists only in the lab. To seal an estate on Stellar
+                  Testnet, start a new plan on the <a href="/">home page</a>.
                 </div>
               </div>
 
@@ -951,7 +983,7 @@ export function AeonStudio() {
                           fontWeight: 700,
                         }}
                       >
-                        AEON QUANTUM HEIR SEAL &middot; ML-DSA-65
+                        Testnet lab sample &middot; Unsealed
                       </div>
                       <h3 style={{ margin: '4px 0 6px', color: '#10141f' }}>
                         {seal.label} &mdash; {(seal.shareBps / 100).toFixed(2)}%
@@ -1014,11 +1046,9 @@ export function AeonStudio() {
             <div className="card">
               <h2>1. Select Seal (or Compact QR) &amp; Recipient</h2>
               <p className="stat-sub" style={{ marginBottom: 12 }}>
-                Accepts either a full <span className="mono">HeirSeal</span> JSON or a
-                scanned ~460 B compact QR payload (deterministically re-deriving the
-                1,952 B ML-DSA-65 public key). Signs the <strong>exact Soroban XDR</strong>{' '}
-                canonical <span className="mono">claim_message</span> and verifies the
-                BN254 Groth16 proof directly on live Stellar Protocol 30 Testnet via RPC!
+                Use only disposable lab cards. This sends the entire credential,
+                including the signing seed, to the lab server. Never paste a live
+                inheritance card or a real wallet secret here.
               </p>
 
               {plan && plan.seals.length > 0 && (
@@ -1050,7 +1080,10 @@ export function AeonStudio() {
                   className="input mono"
                   style={{ marginTop: 6 }}
                   value={recipient}
-                  onChange={(e) => setRecipient(e.target.value)}
+                  onChange={(e) => {
+                    invalidateProof();
+                    setRecipient(e.target.value);
+                  }}
                   placeholder="G..."
                 />
               </div>
@@ -1065,7 +1098,11 @@ export function AeonStudio() {
                   rows={8}
                   style={{ marginTop: 6, resize: 'vertical' }}
                   value={customSealJson}
-                  onChange={(e) => setCustomSealJson(e.target.value)}
+                  onChange={(e) => {
+                    invalidateProof();
+                    setSelectedSealIdx(-1);
+                    setCustomSealJson(e.target.value);
+                  }}
                   placeholder="Generate seals in Tab 2 and click 'Prove QR in Lab', or paste any compact QR / HeirSeal JSON..."
                 />
               </div>
@@ -1084,7 +1121,10 @@ export function AeonStudio() {
                 <input
                   type="checkbox"
                   checked={verifyOnTestnet}
-                  onChange={(e) => setVerifyOnTestnet(e.target.checked)}
+                  onChange={(e) => {
+                    invalidateProof();
+                    setVerifyOnTestnet(e.target.checked);
+                  }}
                 />
                 Also verify BN254 Groth16 proof on live Stellar Protocol 30 Testnet
                 (Groth16Verifier RPC simulation)
@@ -1094,7 +1134,7 @@ export function AeonStudio() {
                 <button
                   type="button"
                   className="btn"
-                  disabled={proveLoading}
+                  disabled={proveLoading || planLoading}
                   onClick={() => void runProve(false)}
                 >
                   {proveLoading
@@ -1104,7 +1144,7 @@ export function AeonStudio() {
                 <button
                   type="button"
                   className="btn-danger"
-                  disabled={proveLoading}
+                  disabled={proveLoading || planLoading}
                   onClick={() => void runProve(true)}
                 >
                   Simulate 1-Bit Tamper Attack
@@ -1119,10 +1159,14 @@ export function AeonStudio() {
             </div>
 
             <div className="card">
-              <h2>2. Proof, XDR Binding &amp; Live Testnet Result</h2>
+              <h2>2. Proof and signature simulation</h2>
+              <p className="stat-sub">
+                The verifier tests proof validity only. This lab does not check
+                membership in the deployed estate, authorize a payout or submit a claim.
+              </p>
               {!proveResult ? (
                 <p className="stat-sub">
-                  Run a valid claim or 1-bit tamper simulation on the left to inspect the
+                  Run a proof or tamper simulation to inspect the
                   compact QR expansion, exact Soroban XDR canonical payload, 3,309-byte
                   ML-DSA-65 signature, and live Stellar Testnet BN254 pairing check.
                 </p>
@@ -1169,7 +1213,7 @@ export function AeonStudio() {
                         style={{ marginTop: 4 }}
                       >
                         {proveResult.onChainGroth16.verified
-                          ? 'ON-CHAIN PAIRING CHECK PASSED (TRUE)'
+                          ? 'PAIRING SIMULATION PASSED'
                           : `FAILED: ${proveResult.onChainGroth16.error ?? 'false'}`}
                       </div>
                       {proveResult.onChainGroth16.verifierContractId && (
@@ -1241,11 +1285,8 @@ export function AeonStudio() {
           <div className="card card-gold" style={{ marginBottom: 18 }}>
             <h2>Browser WebAuthn (secp256r1 / P-256) Passkey Heartbeat Lab</h2>
             <p className="stat-sub" style={{ marginBottom: 12 }}>
-              Test real hardware FaceID / TouchID / platform authenticator{' '}
-              <span className="mono">ES256 (secp256r1)</span> key registration and
-              low-S 64-byte signature extraction directly in your browser — matching the
-              exact 65-byte uncompressed pubkey and 64-byte low-S signature verified on
-              Testnet by <span className="mono">AeonVault::heartbeat_passkey</span>.
+              Register a browser passkey and sign a local challenge. This exercise
+              leaves the live vault and its inactivity timer unchanged.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <button
