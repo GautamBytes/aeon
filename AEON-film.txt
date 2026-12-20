@@ -1,0 +1,83 @@
+AEON   /   In the top drawer
+Stellar Hacks · Full Orbit     |     Gautam Manchandani
+
+An imagined family story. Two synthetic voices narrate recorded Stellar Testnet trials. No real assets or private card data appear.
+
+00:01   Mother
+Hey, you two. I left something for you in the top drawer.
+
+00:05   Mother
+One envelope for each of you. And yes, I made a copy of the instructions.
+
+00:11   Narrator
+Imagine getting that note from your mother. Now imagine you can't call her to ask what it means.
+
+00:17   Narrator
+That's the question behind AEON. Can you leave someone a share of your savings without handing them your entire wallet?
+
+00:24   Narrator
+Here's a real rehearsal on Stellar Testnet. Two heirs, ten test lumens, and one minute on the clock.
+
+00:32   Narrator
+The owner chooses a waiting period. Sealing the plan starts the clock.
+
+00:36   Narrator
+A temporary wallet funds the vault. We also tested five separate transactions with the Varial extension.
+
+00:44   Narrator
+The owner sets sixty percent for one person, forty for the other. Neither needs a wallet address yet.
+
+00:50   Narrator
+Each gets a private card. The browser creates its signing key locally. Keep that card safe. A photograph can work just as well.
+
+00:59   Narrator
+We built the vault in Rust on Soroban. A single commitment hides the family’s names and shares at setup.
+
+01:06   Narrator
+A circuit built with Circom lets one heir prove their share without revealing the rest of the plan.
+
+01:13   Narrator
+The heir signs the claim with a post-quantum key. It binds the payment to one address. That address and share become public.
+
+01:21   Narrator
+A check-in restarts the clock. Here, a passkey authorizes the local wallet to send that transaction.
+
+01:29   Narrator
+But missing a check-in doesn't mean someone has died. In another trial, a guardian bought the family five more minutes, without taking control of the funds.
+
+01:38   Narrator
+The owner revoked the hold and replaced the cards. The old card stopped working.
+
+01:44   Narrator
+Back to the siblings. In a separate browser, the first heir loads their card. The app checks it against the actual vault.
+
+01:51   Narrator
+While the timer runs, they can already verify their share. Once it expires, they can rehearse the payment without moving any funds.
+
+02:00   Narrator
+Then they claim. Six test lumens arrive. We checked the account credit directly on Stellar.
+
+02:06   Narrator
+A second attempt with that card is blocked. The other heir uses their own card and receives four.
+
+02:13   Narrator
+Ten deposited. Ten received. Nothing left in the vault.
+
+02:17   Narrator
+What if the website disappears? We shut down the server. After a restart, the printed layout still worked.
+
+02:24   Narrator
+Without the website, our command-line tool paid the replacement card exactly what it predicted.
+
+02:31   Narrator
+The evidence lab shows a live contract upgrade, and a test pool returning funds at payout.
+
+02:37   Narrator
+This is a Testnet prototype. The next test is whether a family can do it without us standing beside them.
+
+02:44   Narrator
+The best time to find out if the instructions work is while you can still ask her.
+
+02:50   Mother
+And if you get stuck, call me. We'll do it together.
+

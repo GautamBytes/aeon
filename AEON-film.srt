@@ -1,0 +1,252 @@
+1
+00:00:01,250 --> 00:00:04,521
+Hey, you two. I left something for you in the top drawer.
+
+2
+00:00:05,407 --> 00:00:07,267
+One envelope for each of you.
+
+3
+00:00:07,267 --> 00:00:10,001
+And yes, I made a copy of the instructions.
+
+4
+00:00:11,095 --> 00:00:13,605
+Imagine getting that note from your mother.
+
+5
+00:00:13,605 --> 00:00:16,521
+Now imagine you can't call her to ask what it means.
+
+6
+00:00:17,466 --> 00:00:19,336
+That's the question behind AEON.
+
+7
+00:00:19,336 --> 00:00:22,256
+Can you leave someone a share of your savings without
+
+8
+00:00:22,256 --> 00:00:24,300
+handing them your entire wallet?
+
+9
+00:00:24,934 --> 00:00:28,004
+Here's a real rehearsal on Stellar Testnet.
+
+10
+00:00:28,004 --> 00:00:29,714
+Two heirs, ten test lumens,
+
+11
+00:00:29,714 --> 00:00:31,832
+and one minute on the clock.
+
+12
+00:00:32,155 --> 00:00:34,385
+The owner chooses a waiting period.
+
+13
+00:00:34,385 --> 00:00:36,536
+Sealing the plan starts the clock.
+
+14
+00:00:36,859 --> 00:00:39,219
+A temporary wallet funds the vault.
+
+15
+00:00:39,219 --> 00:00:42,449
+We also tested five separate transactions with the
+
+16
+00:00:42,449 --> 00:00:43,885
+Varial extension.
+
+17
+00:00:44,208 --> 00:00:46,838
+The owner sets sixty percent for one person,
+
+18
+00:00:46,838 --> 00:00:50,487
+forty for the other. Neither needs a wallet address yet.
+
+19
+00:00:50,810 --> 00:00:52,460
+Each gets a private card.
+
+20
+00:00:52,460 --> 00:00:55,570
+The browser creates its signing key locally.
+
+21
+00:00:55,570 --> 00:00:59,329
+Keep that card safe. A photograph can work just as well.
+
+22
+00:00:59,652 --> 00:01:02,202
+We built the vault in Rust on Soroban.
+
+23
+00:01:02,202 --> 00:01:05,502
+A single commitment hides the family’s names and
+
+24
+00:01:05,502 --> 00:01:06,593
+shares at setup.
+
+25
+00:01:06,916 --> 00:01:10,386
+A circuit built with Circom lets one heir prove their
+
+26
+00:01:10,386 --> 00:01:13,281
+share without revealing the rest of the plan.
+
+27
+00:01:13,604 --> 00:01:16,754
+The heir signs the claim with a post-quantum key.
+
+28
+00:01:16,754 --> 00:01:19,114
+It binds the payment to one address.
+
+29
+00:01:19,114 --> 00:01:21,654
+That address and share become public.
+
+30
+00:01:21,977 --> 00:01:24,077
+A check-in restarts the clock.
+
+31
+00:01:24,077 --> 00:01:27,927
+Here, a passkey authorizes the local wallet to send
+
+32
+00:01:27,927 --> 00:01:28,875
+that transaction.
+
+33
+00:01:29,198 --> 00:01:32,378
+But missing a check-in doesn't mean someone has died.
+
+34
+00:01:32,378 --> 00:01:35,328
+In another trial, a guardian bought the family five
+
+35
+00:01:35,328 --> 00:01:38,656
+more minutes, without taking control of the funds.
+
+36
+00:01:38,979 --> 00:01:41,969
+The owner revoked the hold and replaced the cards.
+
+37
+00:01:41,969 --> 00:01:43,765
+The old card stopped working.
+
+38
+00:01:44,088 --> 00:01:46,868
+Back to the siblings. In a separate browser,
+
+39
+00:01:46,868 --> 00:01:48,758
+the first heir loads their card.
+
+40
+00:01:48,758 --> 00:01:51,413
+The app checks it against the actual vault.
+
+41
+00:01:51,736 --> 00:01:55,226
+While the timer runs, they can already verify their
+
+42
+00:01:55,226 --> 00:01:56,806
+share. Once it expires,
+
+43
+00:01:56,806 --> 00:01:59,978
+they can rehearse the payment without moving any funds.
+
+44
+00:02:00,302 --> 00:02:03,092
+Then they claim. Six test lumens arrive.
+
+45
+00:02:03,092 --> 00:02:06,197
+We checked the account credit directly on Stellar.
+
+46
+00:02:06,830 --> 00:02:09,570
+A second attempt with that card is blocked.
+
+47
+00:02:09,570 --> 00:02:12,768
+The other heir uses their own card and receives four.
+
+48
+00:02:13,091 --> 00:02:15,211
+Ten deposited. Ten received.
+
+49
+00:02:15,211 --> 00:02:17,024
+Nothing left in the vault.
+
+50
+00:02:17,969 --> 00:02:20,039
+What if the website disappears?
+
+51
+00:02:20,039 --> 00:02:21,529
+We shut down the server.
+
+52
+00:02:21,529 --> 00:02:24,568
+After a restart, the printed layout still worked.
+
+53
+00:02:24,891 --> 00:02:28,191
+Without the website, our command-line tool paid the
+
+54
+00:02:28,191 --> 00:02:30,893
+replacement card exactly what it predicted.
+
+55
+00:02:31,216 --> 00:02:34,186
+The evidence lab shows a live contract upgrade,
+
+56
+00:02:34,186 --> 00:02:37,026
+and a test pool returning funds at payout.
+
+57
+00:02:37,349 --> 00:02:39,279
+This is a Testnet prototype.
+
+58
+00:02:39,279 --> 00:02:42,919
+The next test is whether a family can do it without
+
+59
+00:02:42,919 --> 00:02:44,162
+us standing beside them.
+
+60
+00:02:44,485 --> 00:02:47,385
+The best time to find out if the instructions work
+
+61
+00:02:47,385 --> 00:02:49,164
+is while you can still ask her.
+
+62
+00:02:50,308 --> 00:02:52,038
+And if you get stuck, call me.
+
+63
+00:02:52,038 --> 00:02:53,131
+We'll do it together.
+
