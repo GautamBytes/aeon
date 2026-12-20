@@ -71,16 +71,16 @@ The owner sets sixty percent for one person,
 forty for the other. Neither needs a wallet address yet.
 
 19
-00:00:50,810 --> 00:00:52,460
-Each gets a private card.
+00:00:50,810 --> 00:00:52,860
+A plain card works like cash.
 
 20
-00:00:52,460 --> 00:00:55,570
-The browser creates its signing key locally.
+00:00:52,860 --> 00:00:56,670
+For more protection, give each child a separate unlock
 
 21
-00:00:55,570 --> 00:00:59,329
-Keep that card safe. A photograph can work just as well.
+00:00:56,670 --> 00:00:58,753
+code and an optional key file.
 
 22
 00:00:59,652 --> 00:01:02,202
@@ -167,7 +167,7 @@ While the timer runs, they can already verify their
 share. Once it expires,
 
 43
-00:01:56,806 --> 00:01:59,978
+00:01:56,806 --> 00:01:59,979
 they can rehearse the payment without moving any funds.
 
 44
@@ -175,7 +175,7 @@ they can rehearse the payment without moving any funds.
 Then they claim. Six test lumens arrive.
 
 45
-00:02:03,092 --> 00:02:06,197
+00:02:03,092 --> 00:02:06,196
 We checked the account credit directly on Stellar.
 
 46
@@ -187,66 +187,58 @@ A second attempt with that card is blocked.
 The other heir uses their own card and receives four.
 
 48
-00:02:13,091 --> 00:02:15,211
+00:02:13,092 --> 00:02:15,212
 Ten deposited. Ten received.
 
 49
-00:02:15,211 --> 00:02:17,024
+00:02:15,212 --> 00:02:17,025
 Nothing left in the vault.
 
 50
-00:02:17,969 --> 00:02:20,039
+00:02:17,969 --> 00:02:19,799
 What if the website disappears?
 
 51
-00:02:20,039 --> 00:02:21,529
-We shut down the server.
+00:02:19,799 --> 00:02:23,182
+We saved two encrypted cards and closed the server.
 
 52
-00:02:21,529 --> 00:02:24,568
-After a restart, the printed layout still worked.
+00:02:24,040 --> 00:02:26,800
+The recovery kit checked both cards offline.
 
 53
-00:02:24,891 --> 00:02:28,191
-Without the website, our command-line tool paid the
+00:02:26,800 --> 00:02:30,533
+Then two browsers collected the money directly on Stellar.
 
 54
-00:02:28,191 --> 00:02:30,893
-replacement card exactly what it predicted.
+00:02:31,216 --> 00:02:34,046
+We also raced two claims for the same share.
 
 55
-00:02:31,216 --> 00:02:34,186
-The evidence lab shows a live contract upgrade,
+00:02:34,046 --> 00:02:35,405
+Only one was paid.
 
 56
-00:02:34,186 --> 00:02:37,026
-and a test pool returning funds at payout.
+00:02:37,349 --> 00:02:40,209
+The owner can rehearse backup recovery and check
 
 57
-00:02:37,349 --> 00:02:39,279
-This is a Testnet prototype.
+00:02:40,209 --> 00:02:43,863
+storage deadlines. This is still a Testnet prototype.
 
 58
-00:02:39,279 --> 00:02:42,919
-The next test is whether a family can do it without
-
-59
-00:02:42,919 --> 00:02:44,162
-us standing beside them.
-
-60
-00:02:44,485 --> 00:02:47,385
+00:02:44,486 --> 00:02:47,386
 The best time to find out if the instructions work
 
-61
-00:02:47,385 --> 00:02:49,164
+59
+00:02:47,386 --> 00:02:49,164
 is while you can still ask her.
 
-62
+60
 00:02:50,308 --> 00:02:52,038
 And if you get stuck, call me.
 
-63
+61
 00:02:52,038 --> 00:02:53,131
 We'll do it together.
 

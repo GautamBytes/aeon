@@ -28,7 +28,7 @@ A temporary wallet funds the vault. We also tested five separate transactions wi
 The owner sets sixty percent for one person, forty for the other. Neither needs a wallet address yet.
 
 00:50   Narrator
-Each gets a private card. The browser creates its signing key locally. Keep that card safe. A photograph can work just as well.
+A plain card works like cash. For more protection, give each child a separate unlock code and an optional key file.
 
 00:59   Narrator
 We built the vault in Rust on Soroban. A single commitment hides the family’s names and shares at setup.
@@ -64,16 +64,16 @@ A second attempt with that card is blocked. The other heir uses their own card a
 Ten deposited. Ten received. Nothing left in the vault.
 
 02:17   Narrator
-What if the website disappears? We shut down the server. After a restart, the printed layout still worked.
+What if the website disappears? We saved two encrypted cards and closed the server.
 
 02:24   Narrator
-Without the website, our command-line tool paid the replacement card exactly what it predicted.
+The recovery kit checked both cards offline. Then two browsers collected the money directly on Stellar.
 
 02:31   Narrator
-The evidence lab shows a live contract upgrade, and a test pool returning funds at payout.
+We also raced two claims for the same share. Only one was paid.
 
 02:37   Narrator
-This is a Testnet prototype. The next test is whether a family can do it without us standing beside them.
+The owner can rehearse backup recovery and check storage deadlines. This is still a Testnet prototype.
 
 02:44   Narrator
 The best time to find out if the instructions work is while you can still ask her.
