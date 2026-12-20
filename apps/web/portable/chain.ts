@@ -15,8 +15,8 @@ import {
 import { Api, Server, assembleTransaction } from '@stellar/stellar-sdk/rpc';
 import { Buffer } from 'buffer';
 import vk from '../../../circuits/artifacts/verification_key.json';
-import { contracts } from '../../../deployments/testnet-latest.json';
-import { contracts as legacy } from '../../../deployments/testnet-legacy.json';
+import currentDeployment from '../../../deployments/testnet-latest.json';
+import previousDeployment from '../../../deployments/testnet-legacy.json';
 import { formatXlm } from '../src/app/api/estate/amounts';
 
 export type Claim = {
@@ -41,8 +41,8 @@ const rpc = new Server('https://soroban-testnet.stellar.org', { timeout: 15000 }
 const xlm = Asset.native().contractId(Networks.TESTNET);
 const track = 'aeon-vault-stable';
 const registries = new Set([
-  contracts.aeonRegistry,
-  legacy.aeonRegistry,
+  currentDeployment.contracts.aeonRegistry,
+  previousDeployment.contracts.aeonRegistry,
   'CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP',
 ]);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -278,7 +278,7 @@ export function wallet(external?: ExternalSigner) {
     async create(seconds: number) {
       if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 31536000)
         throw Error('Invalid waiting period.');
-      const { hash, value } = await send('create', contracts.aeonRegistry, 'deploy_vault', [
+      const { hash, value } = await send('create', currentDeployment.contracts.aeonRegistry, 'deploy_vault', [
         val.scvBytes(Buffer.from(crypto.getRandomValues(new Uint8Array(32)))),
         val.scvString(track),
         address(id),

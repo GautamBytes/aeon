@@ -1,7 +1,7 @@
 import { Networks, StrKey, Transaction, nativeToScVal, xdr } from '@stellar/stellar-sdk/base';
 import { Buffer } from 'buffer';
-import { accounts } from '../../../deployments/testnet-latest.json';
-import { contracts as legacy } from '../../../deployments/testnet-legacy.json';
+import currentDeployment from '../../../deployments/testnet-latest.json';
+import previousDeployment from '../../../deployments/testnet-legacy.json';
 import { payable, stroops } from '../src/lib/money';
 import { distributable, formatXlm } from '../src/app/api/estate/amounts';
 import { inspectStorage } from '../src/app/api/estate/storage';
@@ -153,7 +153,7 @@ async function execute(action: string, f: Record<string, unknown>) {
   }
   const active = session;
   const client = active?.client;
-  const id = client?.address ?? accounts.owner;
+  const id = client?.address ?? currentDeployment.accounts.owner;
   if (action === 'create' && active && client) {
     const created = await client.create(seconds(f.seconds));
     if (!active.vaults.includes(created.vault)) active.vaults.unshift(created.vault);
@@ -218,7 +218,7 @@ async function execute(action: string, f: Record<string, unknown>) {
       storage,
       ttlLedgers:
         storage?.until.vault == null ? null : Math.max(0, storage.until.vault - storage.ledger),
-      legacy: registry === legacy.aeonRegistry,
+      legacy: registry === previousDeployment.contracts.aeonRegistry,
       lastHeartbeat: Number(cfg.last_heartbeat),
       seconds: Number(cfg.inactivity_secs),
       heartbeatNonce: Number(cfg.heartbeat_nonce),
