@@ -13,6 +13,7 @@
     "@noble/post-quantum": "0.5.4",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
+    "@stellar/freighter-api": "^6.0.2",
     "@stellar/stellar-sdk": "^17.4.0",
     "buffer": "^6.0.3",
     "circomlibjs": "0.1.7",

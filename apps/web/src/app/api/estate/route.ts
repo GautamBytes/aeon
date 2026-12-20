@@ -1,8 +1,20 @@
+import { payable, stroops } from '../../../lib/money';
+import { prepare, submit } from './external';
+import { formatXlm as xlm, distributable } from './amounts';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
-import { Address, Asset, Keypair, Networks, StrKey, rpc } from '@stellar/stellar-sdk';
+import {
+  Address,
+  Asset,
+  Contract,
+  type xdr,
+  Keypair,
+  Networks,
+  StrKey,
+  rpc,
+} from '@stellar/stellar-sdk';
 import {
   TESTNET_RPC_URL,
   addressScVal,
@@ -12,6 +24,7 @@ import {
   invokeContract,
   loadEncodedVk,
   optionBytesScVal,
+  optionAddressScVal,
   proofToScVal,
   simulateRead,
   stringScVal,
@@ -41,26 +54,29 @@ function hex(value: unknown, size: number) {
   return value;
 }
 
-function xlm(stroops: bigint) {
-  return (String(stroops / 10000000n) + '.' + String(stroops % 10000000n).padStart(7, '0')).replace(
-    /\.?0+$/,
-    '',
-  );
-}
-
 function parseAmount(amount: unknown) {
-  if (typeof amount !== 'string' || !/^\d{1,4}(\.\d{1,7})?$/.test(amount)) {
-    throw new RequestError('Enter the test XLM amount with up to seven decimal places.');
-  }
-  const [whole, fraction = ''] = amount.split('.');
-  const value = BigInt(whole + fraction.padEnd(7, '0'));
-  if (!value || value > 1_000_000_000n) throw new RequestError('Choose an amount up to 100 test XLM.');
-  return value;
+  if (typeof amount !== 'string' || !payable(amount))
+    throw new RequestError('Choose 0.001 to 100 test XLM with up to seven decimal places.');
+  return stroops(amount);
 }
 
 async function execute(session: Session, origin: string, body: Record<string, unknown>) {
   const { signer, owned } = session;
   const address = signer.publicKey();
+  const external = typeof body.external === 'string' && body.external !== '';
+  const call = async <T = unknown>(contract: string, method: string, args: xdr.ScVal[] = []) => {
+    if (external) return prepare(network, address, contract, method, args);
+    return invokeContract<T>(network, signer, contract, method, args);
+  };
+  if (body.action === 'submit' && external) return submit(network, address, body.signed);
+  if (body.action === 'resume') return { address, vaults: [...owned.keys()].reverse() };
+  if (body.action === 'account' && external) {
+    try {
+      await network.getAccount(address);
+    } catch {
+      throw new RequestError('Use a funded Stellar Testnet account in Freighter.');
+    }
+  }
   const { vault, action, nullifier, seconds } = body;
   if (action === 'account') return { address };
   const project = path.resolve(process.cwd(), '../..');
@@ -78,7 +94,7 @@ async function execute(session: Session, origin: string, body: Record<string, un
       throw new RequestError('Choose an inactivity period of one second to one year.');
     }
     const vk = loadEncodedVk(path.join(project, 'circuits/artifacts'));
-    const tx = await invokeContract<string>(network, signer, registry, 'deploy_vault', [
+    const tx = await call<string>(registry, 'deploy_vault', [
       bytesScVal(randomBytes(32)),
       stringScVal(TRACK),
       addressScVal(address),
@@ -87,30 +103,46 @@ async function execute(session: Session, origin: string, body: Record<string, un
       vkToScVal(vk),
       optionBytesScVal(null),
     ]);
+    if ('unsigned' in tx) return tx;
     owned.set(tx.returnValue, {});
     return { vault: tx.returnValue, hash: tx.hash };
   }
   if (typeof vault !== 'string' || !StrKey.isValidContract(vault))
     throw new RequestError('Enter a valid vault address.');
   const state = owned.get(vault);
-  if (action === 'status' || action === 'claim') {
-    const { executable } = await network.getContractInstance(vault);
-    if (
-      executable.type !== 'contractExecutableExternalRef' ||
-      Address.fromScAddress(executable.externalRef.executableOwner).toString() !== registry ||
-      executable.externalRef.tag.toStringStrict() !== TRACK
-    )
-      throw new RequestError('This vault is outside the current AEON registry.');
+  const legacyId = JSON.parse(
+    readFileSync(path.join(project, 'deployments/testnet-legacy.json'), 'utf8'),
+  ).contracts.aeonRegistry;
+  const { executable } = await network.getContractInstance(vault);
+  const ownerRef =
+    executable.type === 'contractExecutableExternalRef'
+      ? Address.fromScAddress(executable.externalRef.executableOwner).toString()
+      : '';
+  const legacy = ownerRef === legacyId;
+  if (
+    executable.type !== 'contractExecutableExternalRef' ||
+    (!legacy && ownerRef !== registry) ||
+    executable.externalRef.tag.toStringStrict() !== TRACK
+  )
+    throw new RequestError('This vault is outside the current AEON registry.');
+  const read = async () =>
+    simulateRead<{
+      beneficiary_root: Uint8Array;
+      claimed_bps: number;
+      root_sealed: boolean;
+      owner: string;
+      heartbeat_nonce: bigint;
+      inactivity_secs: bigint;
+      guardian?: string;
+      hold_secs?: bigint;
+      guardian_delay_secs?: bigint;
+      last_heartbeat: bigint;
+      unlocked_snapshot_balance: bigint;
+    }>(network, address, vault, 'get_config');
+  if (action === 'status' || action === 'claim' || action === 'rehearse') {
     if (action === 'status') {
-      const [cfg, remaining, balance, spent] = await Promise.all([
-        simulateRead<{
-          beneficiary_root: Uint8Array;
-          claimed_bps: number;
-          root_sealed: boolean;
-          owner: string;
-          heartbeat_nonce: bigint;
-          inactivity_secs: bigint;
-        }>(network, address, vault, 'get_config'),
+      const [cfg, remaining, balance, spent, ttl] = await Promise.all([
+        read(),
         simulateRead<bigint>(network, address, vault, 'seconds_until_unlock'),
         simulateRead<bigint>(network, address, vault, 'total_estate_value'),
         nullifier
@@ -118,6 +150,13 @@ async function execute(session: Session, origin: string, body: Record<string, un
               bytesScVal(hex(nullifier, 32)),
             ])
           : false,
+        network
+          .getLedgerEntries(new Contract(vault).getFootprint())
+          .then((r) => {
+            const expiry = r.entries[0]?.liveUntilLedgerSeq;
+            return expiry === undefined ? null : Math.max(0, expiry - r.latestLedger);
+          })
+          .catch(() => null),
       ]);
       return {
         root: cfg.root_sealed ? Buffer.from(cfg.beneficiary_root).toString('hex') : '',
@@ -126,6 +165,13 @@ async function execute(session: Session, origin: string, body: Record<string, un
         spent,
         balance: xlm(balance),
         owner: cfg.owner,
+        snapshot: xlm(cfg.unlocked_snapshot_balance),
+        guardian: cfg.guardian ?? null,
+        guardianDelay: Number(cfg.guardian_delay_secs ?? 0),
+        holdSecs: Number(cfg.hold_secs ?? 0),
+        ttlLedgers: ttl,
+        legacy,
+        lastHeartbeat: Number(cfg.last_heartbeat),
         enrolled: Boolean(state?.credential),
         heartbeatNonce: Number(cfg.heartbeat_nonce),
         seconds: Number(cfg.inactivity_secs),
@@ -143,40 +189,91 @@ async function execute(session: Session, origin: string, body: Record<string, un
     ) {
       throw new RequestError('Provide a valid share and claim proof.');
     }
-    const tx = await invokeContract<bigint>(network, signer, vault, 'claim_estate', [
+    if (body.recipient !== undefined && body.recipient !== address)
+      throw new RequestError('The recipient account changed. Check the card again.');
+    const claimArgs = [
       addressScVal(address),
       u32ScVal(shareBps),
       bytesScVal(hex(body.nullifierHex, 32)),
       bytesScVal(hex(body.pkHex, 1952)),
       bytesScVal(hex(body.signatureHex, 3309)),
       proofToScVal({ a: hex(proof.a, 64), b: hex(proof.b, 128), c: hex(proof.c, 64) }),
-    ]);
+    ];
+    const predicted = await simulateRead<bigint>(
+      network,
+      address,
+      vault,
+      'claim_estate',
+      claimArgs,
+    );
+    if (predicted <= 0n)
+      throw new RequestError('This share rounds to zero. No payout was submitted.');
+    if (action === 'rehearse') return { payout: xlm(predicted) };
+    const tx = await call<bigint>(vault, 'claim_estate', claimArgs);
+    if ('unsigned' in tx) return tx;
     return { hash: tx.hash, payout: xlm(tx.returnValue) };
   }
-  if (!state) throw new RequestError('Use the owner session that created this vault.');
+  if (action === 'emergency') {
+    if (
+      !Number.isSafeInteger(seconds) ||
+      typeof seconds !== 'number' ||
+      seconds < 1 ||
+      seconds > 604800
+    )
+      throw new RequestError('Choose a hold of 1 second to 7 days.');
+    return call(vault, 'emergency_hold', [u64ScVal(seconds)]);
+  }
+  if (action === 'extend') return call(vault, 'renew_ttl');
+  if (action === 'extendRegistry') return call(ownerRef, 'bump_ref_ttl', [stringScVal(TRACK)]);
+  if (external) {
+    if ((await read()).owner !== address)
+      throw new RequestError('Connect the owner wallet to modify this vault.');
+  } else if (!state) throw new RequestError('Use the owner session that created this vault.');
   switch (action) {
     case 'registerOptions':
     case 'heartbeatOptions':
     case 'register':
+      if (!state) throw new RequestError('Use Freighter directly to sign check-ins.');
       return passkeyAction(state, origin, vault, address, action, body.response);
-    case 'heartbeat': {
-      if (state.credential) await passkeyAction(state, origin, vault, address, action, body.response);
-      const tx = await invokeContract(network, signer, vault, 'heartbeat');
-      return { hash: tx.hash };
-    }
-    case 'deposit': {
-      const tx = await invokeContract(network, signer, vault, 'deposit', [
-        addressScVal(address),
-        i128ScVal(parseAmount(body.amount)),
-      ]);
-      return { hash: tx.hash };
-    }
+    case 'heartbeat':
+      if (state?.credential)
+        await passkeyAction(state, origin, vault, address, action, body.response);
+      return call(vault, 'heartbeat');
+    case 'deposit':
+      return call(vault, 'deposit', [addressScVal(address), i128ScVal(parseAmount(body.amount))]);
     case 'seal': {
-      const tx = await invokeContract(network, signer, vault, 'seal_beneficiaries', [
-        bytesScVal(hex(body.root, 32)),
-      ]);
-      return { hash: tx.hash };
+      const cfg = await read();
+      const current = cfg.root_sealed ? Buffer.from(cfg.beneficiary_root).toString('hex') : '';
+      if (current !== (body.previousRoot ?? ''))
+        throw new RequestError('The plan changed. Refresh before replacing cards.');
+      const balance = await simulateRead<bigint>(network, address, vault, 'total_estate_value');
+      if (!distributable(body.shares, balance))
+        throw new RequestError('Shares must total 100% with at least one stroop per heir.');
+      return call(vault, 'seal_beneficiaries', [bytesScVal(hex(body.root, 32))]);
     }
+    case 'guardian': {
+      const guardian = body.guardian;
+      if (
+        guardian !== null &&
+        (typeof guardian !== 'string' ||
+          !StrKey.isValidEd25519PublicKey(guardian) ||
+          guardian === address)
+      )
+        throw new RequestError('Use a different G-address for the guardian.');
+      return call(vault, 'set_guardian', [optionAddressScVal(guardian)]);
+    }
+    case 'interval':
+    case 'delay':
+      if (
+        typeof seconds !== 'number' ||
+        !Number.isSafeInteger(seconds) ||
+        seconds < (action === 'interval' ? 1 : 0) ||
+        seconds > 31536000
+      )
+        throw new RequestError('Choose a duration up to one year.');
+      return call(vault, action === 'interval' ? 'set_inactivity_secs' : 'set_guardian_delay', [
+        u64ScVal(seconds),
+      ]);
     default:
       throw new RequestError('Unknown estate action.');
   }
@@ -204,8 +301,32 @@ export async function POST(req: NextRequest) {
     if (!session.busy && session.expires < now) sessions.delete(key);
   let token = req.cookies.get(COOKIE)?.value ?? '';
   let session = sessions.get(token);
+  const external = body.external;
+  if (external !== undefined && external !== '') {
+    if (typeof external !== 'string' || !StrKey.isValidEd25519PublicKey(external))
+      return fail('Invalid Freighter account.');
+    session = {
+      signer: Keypair.fromPublicKey(external),
+      busy: false,
+      owned: new Map(),
+      expires: now,
+    };
+  }
+  if (!session && body.action === 'resume') return NextResponse.json({ address: '', vaults: [] });
+  if (!session && body.action === 'status') {
+    const deployment = JSON.parse(
+      readFileSync(path.resolve(process.cwd(), '../../deployments/testnet-latest.json'), 'utf8'),
+    );
+    session = {
+      signer: Keypair.fromPublicKey(deployment.accounts.owner),
+      busy: false,
+      owned: new Map(),
+      expires: now,
+    };
+  }
   if (!session) {
-    if (body.action !== 'account') return fail('Start a Testnet account in this session first.', 401);
+    if (body.action !== 'account')
+      return fail('Start a Testnet account in this session first.', 401);
     if (sessions.size >= 48) return fail('Local demo is at capacity.', 429);
     token = randomBytes(32).toString('hex');
     session = {
@@ -223,18 +344,21 @@ export async function POST(req: NextRequest) {
     }
     session.busy = false;
   }
-  const write = body.action !== 'status' && body.action !== 'account';
+  const write = !['status', 'account', 'resume', 'rehearse'].includes(body.action);
   if (write && session.busy) return fail('Wait for your previous transaction to finish.', 409);
   if (write) session.busy = true;
   try {
     const result = await execute(session, origin, body);
-    const res = NextResponse.json(result);
-    res.cookies.set(COOKIE, token, {
-      httpOnly: true,
-      sameSite: 'strict',
-      path: '/api/estate',
-      expires: new Date(session.expires),
-    });
+    const res = NextResponse.json(
+      result && 'returnValue' in result ? { hash: result.hash } : result,
+    );
+    if (!external && session.expires > now)
+      res.cookies.set(COOKIE, token, {
+        httpOnly: true,
+        sameSite: 'strict',
+        path: '/api/estate',
+        expires: new Date(session.expires),
+      });
     return res;
   } catch (err) {
     if (err instanceof RequestError) return fail(err.message);
@@ -242,6 +366,12 @@ export async function POST(req: NextRequest) {
     if (message.includes('Error(Contract, #9)')) return fail('This heir has already claimed.');
     if (message.includes('Error(Contract, #7)')) return fail('This vault is still active.');
     if (message.includes('Error(Contract, #4)')) return fail('The estate has already opened.');
+    if (message.includes('Error(Contract, #16)'))
+      return fail('Share rounds to zero. No payout was made.');
+    if (message.includes('Error(Contract, #17)'))
+      return fail('Only the appointed guardian can request this hold.');
+    if (message.includes('Error(Contract, #18)'))
+      return fail('This hold is not available. Check the deadline and prior hold.');
     if (message.includes('Simulation error'))
       return fail('Testnet rejected this operation. Check the vault, card and available balance.');
     return fail(
