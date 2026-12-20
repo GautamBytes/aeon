@@ -5,3 +5,8 @@ ts	phase	decision	why	evidence	result
 2026-12-20T16:04:00+05:30	Recovery	Use a locally served QR reader	The initial decoder failed on the dense image	apps/web/src/app/api/reader/route.ts	Independent profile recovered card
 2026-12-20T16:06:00+05:30	Checks	Count traffic per regression phase	The combined check included earlier live requests	scripts/journey.mjs	Combined run passed
 2026-12-20T16:09:16+05:30	Settlement	Require both public credits	A proof result alone is insufficient	docs/RESULTS.md	10 test XLM distributed
+2026-12-20T16:31:16+05:30	Precision	Reject tiny estates and zero payments	A zero claim previously consumed the share	contracts/aeon-vault/src/test.rs	52 Rust tests passed
+2026-12-20T16:33:54+05:30	Deployment	Use a new registry	Leave prior contracts intact	deployments/testnet-latest.json	New Testnet demo confirmed
+2026-12-20T16:38:20+05:30	Guardian	Rotate the full plan	Old cards must cease to work after replacement	docs/evidence/guardian.json	Old card rejected, CLI credited 5501 stroops
+2026-12-20T16:39:20+05:30	Checks	Verify zero in both locations	The earlier selector ambiguously matched two labels	scripts/journey.mjs	Combined run passed
+2026-12-20T16:42:45+05:30	Release	Separate read-only evidence from the signer	Keep the interactive wallet local	docs/evidence/index.html	Desktop and mobile checked with 11 receipts

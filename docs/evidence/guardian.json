@@ -1,0 +1,29 @@
+{
+  "vault": "CC3RHSX7YH3WG2WYBWJIXJCP5ALY67OLURVNL6ULSZSNBGZAVPIEPZQW",
+  "receipts": [
+    "c814601cd11998b3d82e818148c0d61c84eb197e348527589b39c236a4142875",
+    "7aea22c21adb01599e35c04118c7cbee530cd38ba3b525598ed3ba1230b1e522",
+    "b6c7ad76fa98dd90d4520373b2768315da5afab09b28275ffec7ff4028fd79e7",
+    "0df673286b4dba262c9237ee2a6499ec243b92d7619c64a9e0aa2d634164dbe4",
+    "849a19a88e92f6edd76077be89adb892f3032416cd0394dc0fe3b10f69632a46",
+    "3861639581fe0f3890658900e294b975bb6ad18bb917ecdb00bfb2a047a1d521",
+    "fdcbdaf4500874a707c658899fe49cffeed8aa881d9baf730cb6c541ee26660c",
+    "c9f5dce4a7a0b5c08f56135a54d392eb4369f9322c94fdf28e3cb30816e2d5ed"
+  ],
+  "result": {
+    "network": "testnet",
+    "vault": "CC3RHSX7YH3WG2WYBWJIXJCP5ALY67OLURVNL6ULSZSNBGZAVPIEPZQW",
+    "recipient": "GDAHNDBHNCZ2LBMAQAST4QPTB2YDKQP3JDKGJ6WNGRJPCYIBRFHHOKXX",
+    "shareBps": 5500,
+    "estimatedStroops": "5501",
+    "remainingSeconds": 0,
+    "instanceLiveUntil": 6866639,
+    "ledger": 6348246,
+    "membershipVerified": true,
+    "localSignatureVerified": true,
+    "status": "paid",
+    "submitted": true,
+    "hash": "32b17691306e5aa667ae557e4217ecb82a20406eee9eb22d92bb6a2e9cbaf81a",
+    "paidStroops": "5501"
+  }
+}

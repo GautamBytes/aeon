@@ -27,14 +27,14 @@ This file documents the build, test, and verification commands for the AEON repo
    ```
    `pnpm verify` executes in order:
    - `pnpm contracts:build`: Compiles all 5 optimized `wasm32v1-none` Soroban contracts.
-   - `pnpm contracts:test`: 31 passed, 0 failed (`aeon-groth16-verifier`: 7, `aeon-p30-spike`: 7, `aeon-registry`: 3, `aeon-vault`: 14).
-   - `pnpm sdk:test`: TypeScript `tsc --noEmit` exits 0; 4 Node tests pass.
+   - `pnpm contracts:test`: 52 passed, 0 failed (`aeon-groth16-verifier`: 7, `aeon-p30-spike`: 7, `aeon-registry`: 3, `aeon-vault`: 17, `aeon-vault-v2`: 18).
+   - `pnpm sdk:test`: TypeScript `tsc --noEmit` exits 0; 7 Node tests pass.
    - `pnpm web:build`: TypeScript `tsc --noEmit` and `next build` exit 0.
    - `pnpm verify:testnet`: Confirms live Testnet state for:
-     - `AeonRegistry` (`CAXU54DTQFHXFGKIUQ2BRXASRGPGKGNCJOVGBZPY7CYC4MTYBDKMVV4A`, `vault_count increases with each new browser vault`, track WASM matches V2)
-     - `AeonVault` (`CDIXXNWLH7P6DOPQWUFR2HVKDCXXF2YBYWM62VQZCXJZ6GB5Z5RGVPHN`, `version=v2`, `claimed_bps=6000`, `guardian_delay_secs=5`, Alice nullifier spent)
-     - `AeonYieldPool` (`CDCTY3OVYSZGY4N6CQZPFGPYYRTO25JF6FD2T5BLUJ26TQ7P4QX5U6TH`, vault `position_balance=0`)
-     - `Groth16Verifier` (`CB5WDLNVVHVQCA37363WECDXX7YMMZGH5XGPETVFYQS4D23BU3NKH3CS`, live BN254 pairing check returns `true`)
+     - `AeonRegistry` (`CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP`, `vault_count increases with each new browser vault`, track WASM matches V2)
+     - `AeonVault` (`CCHSWFAMDAV4DEBYGLFMMJXLTEGOUHXM4LJFGUC53L6ANO5FNJ7LHUNI`, `version=v2`, `claimed_bps=6000`, `guardian_delay_secs=5`, Alice nullifier spent)
+     - `AeonYieldPool` (`CATLSXYAZQCHVJ3G3C3H3HWBPSKWMLS62K6DZ6DBY6NNY7YNMCFS3IPD`, vault `position_balance=0`)
+     - `Groth16Verifier` (`CBMIC2MWZBMIMS4XHKX4SPT3AKRC7SRRJCD5B623DQPMBV2RU5ISVQQG`, live BN254 pairing check returns `true`)
 3. Start the local web application:
    ```bash
    pnpm --filter @aeon/web start

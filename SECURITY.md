@@ -60,3 +60,11 @@ The P-256 method below is demonstrated by the CLI. There is no external audit, r
 - **ExternalRef TTL Liveness:** `AeonRegistry::bump_ref_ttl` is permissionless so keepers, owners, or heirs can keep shared `CAP-85` executable references from archiving over multi-year horizons.
 - **Outer Transaction Fee-Payer:** Classic Stellar outer envelopes remain Ed25519; post-quantum security applies to the Soroban-enforced heir authorization and claim binding inside `AeonVault`.
 - **Audit Status:** This repository has not undergone an independent third-party security audit. Do not deploy to Mainnet with real user funds without an external audit.
+
+## Current Testnet boundaries
+
+The new deployment refuses the first claim if the total estate is below 10,000 stroops. It also refuses any zero payout. Each non-final claim rounds down against the opening balance. The final claim receives the remaining amount. The legacy deployment has its earlier rules. An SDK update does not retroactively change deployed contracts.
+
+A private backup is unencrypted and contains all beneficiary credentials. Anyone with the file can attempt every claim. Keep it offline and give each heir only their own card. Browser storage remembers public IDs, receipt hashes and action labels. Replacing shares rotates every credential. Verify the replacement on-chain before distributing new cards. A first successful claim locks the plan. A guardian can only defer an opening for up to seven days per owner cycle. The hold extends the existing deadline and is not a promise of seven days from the request.
+
+The browser service is for local use only. Freighter keeps external signing outside the service. The optional passkey applies only to disposable wallet check-ins. It cannot recover a session when the server loses its in-memory key. Storage renewal is manual. No physical wallet, multi-year availability, independent audit or production safety claim is implied.

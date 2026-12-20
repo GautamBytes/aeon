@@ -29,3 +29,7 @@ These are proposed gates, separate from automated engineering checks. No human r
 Proposed decision rule: both heirs must collect the expected amount unaided, both owners must identify the bearer risk, and no stale allocation may survive edits. If a person cannot explain the trigger, revise the copy and repeat with fresh participants. If interviews show that backup access already solves the problem, reconsider the target user before investing in distribution.
 
 Use [the blank study log](study.csv) for anonymous coded observations. Publish counts including failures and denominators only with permission. Keep the completed log outside source control.
+
+## Local facilitator
+
+Open [the trial form](http://localhost:3000/study) alongside the app. Use a fresh trial per participant. Obtain consent first. Start the clock, mark ledger waits, record each intervention, and record failure or success. Download the resulting anonymous JSON outside the repository and clear it. The form sends no responses to a server. This is a measurement tool, not evidence of demand.

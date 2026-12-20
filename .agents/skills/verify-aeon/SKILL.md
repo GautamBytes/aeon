@@ -14,3 +14,9 @@ Set AEON_EVIDENCE to a new directory per run. The default is output/verification
 The helper closes its own browser and server. With --external, stop only the server you launched with Ctrl+C. Keep evidence. Server restarts lose signing sessions. Public transactions remain.
 ## Helpers
 Use `node scripts/journey.mjs --help` for flags. See [features](features/README.md) for expected results.
+
+## Release checks
+- The default browser checks also exercise the local /study form with synthetic input. Do not count the result as a person.
+- Run pnpm verify:wallet for read-only session, live vault and unsigned preparation checks. No extension is required. To verify a real extension, manually connect a funded Freighter Testnet wallet, confirm the displayed address and inspect the operation before signing.
+- The main --live journey includes minimum input, resume, backup recovery, an independent CLI quote and a non-paying simulation. Check both credits and the final zero balance on the dashboard.
+- With separate approval for public Testnet writes, run node scripts/guardian.mjs --live. Use its own port, default 34978, and isolated evidence folder. It rotates credentials and submits a real CLI claim after a guardian hold and revocation. Run the external signer check from apps/web with AEON_LIVE=1 ../../packages/sdk/node_modules/.bin/tsx --test src/app/api/estate/signing.test.mts. This uses a disposable SDK signer, not a browser extension.

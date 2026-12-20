@@ -13,6 +13,10 @@ Give each beneficiary a private card instead of a wallet recovery phrase. A Stel
 5. Claim 6 test XLM after expiry. Open the transaction on Horizon and inspect the account credit. Try the same card again and refresh the owner view. A single claim is visible on both sides.
 6. Show the evidence lab separately. The baseline CLI run includes a governed vault upgrade, a software P-256 heartbeat and the unwind of a Blend-compatible test pool. The interactive browser run uses the upgraded registry and a plain test XLM deposit.
 
+## Recovery and continuity
+
+Reload the owner dashboard and import a private backup. The status is read from the ledger. A lost card can be replaced by rotating the full plan before the first payment. A designated guardian can delay the opening but cannot redirect value. Our independent recovery tool can verify a card, estimate its payout and submit from the command line without a running web server.
+
 ## Why Stellar
 
 Soroban checks a Groth16 membership proof against the sealed allocation, verifies a recipient-bound ML-DSA-65 signature and marks a share spent in the payout transaction. Only the root is required to seal the split. The recipient and claimed share become public when paid. The browser keeps card signing seeds local. A trusted local prover still processes private witness inputs. The protocol's outer account signatures remain standard Stellar signatures.

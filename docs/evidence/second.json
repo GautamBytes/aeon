@@ -1,30 +1,30 @@
 {
-  "vault": "CC53MVVU55LRPWCCQWKYKPA2NUMKISJCIZEA7LPYVIKEY4SOLYJOTG3H",
+  "vault": "CD37T7HF5WCKULKWCDYQ4QMFBFHWLSWZEPASZNJYCV6JLD2KGISCHNGM",
   "receipts": [
-    "aa2493293ee92f2705cad6aa6cd787e1e81d0505d70fb774a415bf7b268a501b",
-    "b97fc5df274eb4a0789d1899cc77e5914413c649b2782f4cd63681a9cd7ff151",
-    "e5f3877ed36a76f37c78387c07c2882563cf1b317d2bf668422ece34165c521b",
-    "ba63423d2d8d8764dd8363d78c4ed650c54690892bd81ecedd3cdaa20642bf7a"
+    "bdab4326fe9b7016db6a04fcdaa45e98e7234b9ac092c6a6088d8e6469770a7f",
+    "bcfc932011659560e50aa058115783afa38467c7a9534871d277c4b10438c6d3",
+    "192d92d464a8949cd59b63f017f247c2349ff6a9668523708fc1467e4beec66b",
+    "6e339e950abc902803b18f15bf7f51337d9ca52d46dc46c042b60f70ca2b2617"
   ],
-  "tx": "https://horizon-testnet.stellar.org/transactions/62b9098584354972a9c5f66c062461572a4f11bff204231622f8e889711d471c",
+  "tx": "https://horizon-testnet.stellar.org/transactions/715a85b295bd9691ec569a91a0113f46ae45b88cbeaceacb4d06d486f409c8b2",
   "credit": {
     "_links": {
       "operation": {
-        "href": "https://horizon-testnet.stellar.org/operations/27264022898327553"
+        "href": "https://horizon-testnet.stellar.org/operations/27265693640601601"
       },
       "succeeds": {
-        "href": "https://horizon-testnet.stellar.org/effects?order=desc&cursor=27264022898327553-2"
+        "href": "https://horizon-testnet.stellar.org/effects?order=desc&cursor=27265693640601601-2"
       },
       "precedes": {
-        "href": "https://horizon-testnet.stellar.org/effects?order=asc&cursor=27264022898327553-2"
+        "href": "https://horizon-testnet.stellar.org/effects?order=asc&cursor=27265693640601601-2"
       }
     },
-    "id": "0027264022898327553-0000000002",
-    "paging_token": "27264022898327553-2",
-    "account": "GB6WF7KPOOTQL2FVWWBPMX7YGV2CMHVOI5IZ74BB2GJEPDBHJ34RPJ55",
+    "id": "0027265693640601601-0000000002",
+    "paging_token": "27265693640601601-2",
+    "account": "GAGTBD3Z4A7MVUOTENAEUGCRRYRTM6TEH67ACRHBXPO7OFRQNJ5W5OHY",
     "type": "account_credited",
     "type_i": 2,
-    "created_at": "2026-12-20T10:39:16Z",
+    "created_at": "2026-12-20T11:11:41Z",
     "asset_type": "native",
     "amount": "4.0000000"
   }

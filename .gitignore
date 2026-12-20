@@ -25,3 +25,6 @@ circuits/build/pot*.ptau
 .stellar/
 test_snapshots/
 output/verification/
+aeon-card-*.json
+aeon-private-backup*.json
+anonymous-trial*.json
