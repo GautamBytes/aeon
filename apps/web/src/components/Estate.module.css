@@ -1,0 +1,348 @@
+.app {
+  --ink: #143e38;
+  --paper: #faf8f1;
+  --line: #d8dace;
+  color: var(--ink);
+  background: var(--paper);
+  min-height: 100vh;
+  padding: 0 max(6vw, calc(50vw - 600px));
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.app button,
+.app select,
+.app textarea,
+.app input {
+  font: inherit;
+  color: inherit;
+}
+.app button,
+.app a {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.app a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.top,
+.top nav,
+.actions,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.top {
+  justify-content: space-between;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--line);
+}
+.top nav {
+  gap: 28px;
+  font-size: 14px;
+}
+.top nav a {
+  text-decoration: none;
+}
+.app button {
+  background: var(--ink);
+  color: white;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 13px 21px;
+  font-weight: 550;
+}
+.app button:hover:not(:disabled) {
+  background: #255b4d;
+}
+.app button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.app .light,
+.app .top button {
+  color: var(--ink);
+  background: transparent;
+  border-color: #9bad99;
+}
+.app .light:hover:not(:disabled),
+.app .top button:hover:not(:disabled) {
+  background: #e4ebdf;
+}
+.app .top button {
+  padding: 5px 0;
+  border: none;
+  font-weight: 500;
+}
+.app .top button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+.app .top .brand {
+  font: 600 26px Georgia;
+  letter-spacing: 0.11em;
+}
+.chip {
+  background: #e7eddf;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+.hero,
+.grid {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: 5%;
+  padding: clamp(48px, 6vw, 95px) 0;
+}
+.hero h1,
+.app h2,
+.app h3 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  margin: 17px 0;
+  letter-spacing: -0.038em;
+  line-height: 1.06;
+}
+.hero h1 {
+  font-size: clamp(56px, 6.5vw, 95px);
+}
+.hero em {
+  color: #966138;
+}
+.app small {
+  font: 600 11px/1.4 system-ui;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #83603a;
+}
+.app p {
+  color: #465f57;
+  margin: 12px 0 22px;
+}
+.hero p {
+  font-size: 18px;
+  max-width: 490px;
+  margin-bottom: 30px;
+}
+.art {
+  width: 100%;
+  display: block;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6%;
+  border-top: 1px solid var(--line);
+  padding: 30px 0;
+}
+.app h3 {
+  font-size: 26px;
+  margin: 10px 0;
+}
+.app h2 {
+  font-size: clamp(36px, 4vw, 54px);
+}
+.app footer {
+  font-size: 13px;
+  color: #4d675f;
+  border-top: 1px solid var(--line);
+  padding: 23px 0 42px;
+}
+.grid {
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 2.3fr);
+  align-items: start;
+}
+.grid article {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  padding: clamp(20px, 3.5vw, 48px);
+  border-radius: 18px;
+  box-shadow: 0 14px 45px #143e3808;
+}
+.grid aside {
+  padding-top: 20px;
+}
+.grid aside .active {
+  font-weight: 650;
+  border-left: 3px solid #bc7844;
+  padding-left: 12px;
+  color: var(--ink);
+}
+.grid fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.grid label {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.grid input,
+.grid select,
+.grid textarea {
+  min-width: 0;
+  width: 100%;
+  background: var(--paper);
+  padding: 13px;
+  border: 1px solid #b8c5bb;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.row label {
+  margin: 6px 0;
+}
+.row button {
+  margin-bottom: 6px;
+  padding-inline: 15px;
+}
+.actions {
+  margin: 19px 0;
+}
+.app code,
+.receipt {
+  display: block;
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  word-break: break-all;
+  margin: 13px 0;
+}
+.grid summary {
+  cursor: pointer;
+  margin: 10px 0;
+}
+.grid .busy,
+.review,
+.grid .error {
+  padding: 16px;
+  background: #eef4e9;
+  border-radius: 8px;
+  margin: 18px 0;
+}
+.grid .error {
+  color: #8b2f1d;
+  background: #fff0ea;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+.cards section {
+  text-align: center;
+  padding: 17px;
+  border: 1px solid #b8c5bb;
+  border-radius: 10px;
+  break-inside: avoid;
+}
+.cards img {
+  display: block;
+  margin: auto;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  aspect-ratio: 1;
+}
+.cards p,
+.cards code {
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .app {
+    padding: 0 5vw;
+  }
+  .hero,
+  .grid,
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 32px 0;
+  }
+  .art {
+    max-width: 370px;
+    margin: auto;
+  }
+  .top nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .top {
+    padding: 15px 0;
+  }
+  .grid aside {
+    padding: 0;
+  }
+  .grid aside .active ~ p:not(:last-child) {
+    display: none;
+  }
+  .grid aside p {
+    margin: 8px 0;
+  }
+  .steps p {
+    margin-bottom: 0;
+  }
+  .app .actions button {
+    flex: 1 1 auto;
+  }
+  .row {
+    gap: 7px;
+  }
+  .row input {
+    padding-inline: 6px;
+  }
+  .app .row button {
+    padding-inline: 10px;
+  }
+}
+@media print {
+  .top,
+  .grid aside,
+  .grid fieldset,
+  .app footer,
+  .cards a,
+  .grid .error,
+  .grid .busy {
+    display: none;
+  }
+  .grid,
+  .app,
+  .grid article,
+  .cards {
+    display: block;
+    padding: 0;
+    background: white;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+  }
+  .cards section {
+    width: 110mm;
+    margin: 10mm auto;
+    break-after: page;
+  }
+  .cards section:last-child {
+    break-after: auto;
+  }
+}

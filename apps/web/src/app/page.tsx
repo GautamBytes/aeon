@@ -1,5 +1,5 @@
-import { AeonStudio } from '@/components/AeonStudio';
+import { Estate } from '@/components/Estate';
 
 export default function HomePage() {
-  return <AeonStudio />;
+  return <Estate />;
 }
