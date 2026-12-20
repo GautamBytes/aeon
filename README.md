@@ -1,18 +1,28 @@
-# AEON — Post-Quantum Living Trust & ZK-Sealed Digital Estate Vault
+# AEON | Rehearse a digital inheritance on Stellar
 
-AEON is a non-custodial digital estate and living-trust protocol built natively for **Stellar Protocol 30 ("Bell")**. An asset owner deposits SEP-41 / SAC tokens into an upgradable Soroban vault, deploys idle funds into a Blend v2.1-compatible yield pool, renews liveness via a `secp256r1` (P-256) passkey heartbeat, and seals up to 16 beneficiaries behind a single 32-byte Poseidon Merkle root. Neither heir identities nor share allocations appear on-chain. If the owner stops checking in, each heir presents a printable offline **Quantum Heir Seal**, generates a **BN254 Groth16** membership proof, and signs a recipient-bound **NIST FIPS-204 ML-DSA-65** (`CAP-87`) claim to unwind yield and collect their exact share.
+What would someone need to collect their share if you stopped checking in? AEON lets an owner deposit test XLM and issue a private card to each heir. A second browser can read one card, check the sealed plan and receive that share after inactivity. The owner never gives the heir their account secret.
 
----
+**Testnet prototype only.** Use fictional labels. A copied card can be used by someone else. Inactivity does not establish death. This does not create a legal will. The server holds disposable wallet keys in memory for two hours at most. Run a single local instance. Never expose the signer to the internet.
 
-## Why Protocol 30 ("Bell") Matters Here
+## Try it with two browser profiles
 
-Long-horizon wealth continuity (10–30+ years) fails on standard smart contracts for three reasons that Stellar Protocol 25–30 directly solves:
+Use Node 24 and pnpm 12.29.0. The web walkthrough uses the existing Testnet registry and the included circuit artifacts. It needs network access to Friendbot and Stellar RPC.
 
-1. **Harvest-Now / Decrypt-Later & 30-Year Quantum Risk (`CAP-87`):** Classical Ed25519/ECDSA keys printed on paper for heirs may be vulnerable decades from now. AEON seals each heir to a **NIST FIPS-204 ML-DSA-65** (Level 3, 1,952 B public key / 3,309 B signature) verified natively via Soroban's `env.crypto().ml_dsa_65_verify`.
-2. **Beneficiary Privacy Without Trusted Executors (Protocol 25 `BN254`):** Storing heir addresses or percentages in plaintext leaks family wealth structure. AEON verifies a 5-public-input **BN254 Groth16** proof (`circuits/aeon_heir.circom`) binding `(merkleRoot, nullifier, pkHashHi, pkHashLo, shareBps)` on-chain inside `claim_estate`.
-3. **Multi-Decade Upgradeability With Owner Sovereignty (`CAP-85` + `CAP-86`):** Every vault deploys via `ContractExecutable::ExternalRef` managed by a timelocked `AeonRegistry` with an independent Guardian veto & 1-tx rollback. When `AeonVault` upgrades from V1 to V2, `CAP-86` sparse deserialization reads V1 storage directly with zero migration (`guardian_delay_secs: Option<u64>` unpacks as `None`), while any owner who prefers immutability can opt out permanently via `pin_to_wasm`.
+```sh
+pnpm install --frozen-lockfile
+pnpm web:build
+pnpm --filter @aeon/web start
+```
 
----
+1. Open [AEON](http://localhost:3000) and choose **Create a vault**. Select one minute, open a disposable Testnet account and deposit 10 test XLM. Keep this tab open. Reloading clears the plan and owner controls.
+2. Review the 60/40 split. Prepare the cards, then seal the plan. Save both private files or print the cards. Give each person only their own card. This service cannot reproduce lost cards.
+3. Choose **Enable passkey** and **Check in with passkey** on a supported device. Otherwise choose **Check in now**. The on-chain owner heartbeat restarts the clock. After expiry a returning owner may still renew until the first payout.
+4. In a separate profile on the same machine, open **I have a card** and load the first JSON or a clear image of its QR. Check the card, wait for the ledger window and claim. Open the linked transaction and inspect its effects. Expect 6 test XLM. Use a third profile for the other card. Refresh the owner view to see the total.
+5. Visit the [evidence lab](http://localhost:3000/lab) for the separate CLI deployment and throwaway proof samples. Never use a real card there. The standalone verifier simulates a proof check and cannot transfer funds.
+
+**Trust boundaries.** The guided page generates the card key and signs locally. Its prover receives the public key, share, salt and Merkle path. The local wallet service verifies WebAuthn and signs the owner heartbeat. The separate CLI uses a software P-256 key with the contract's direct signature method. Sealing publishes a commitment. Claims disclose the recipient address and share. An outer Stellar account still signs transactions.
+
+[Rehearsal evidence](docs/RESULTS.md) · [Product assumptions and human trials](docs/VALIDATION.md) · [Submission draft](docs/SUBMISSION.md) · [Implementation plan](docs/PLAN.md) · [Security](SECURITY.md)
 
 ## Architecture
 
@@ -46,7 +56,7 @@ Long-horizon wealth continuity (10–30+ years) fails on standard smart contract
 
 ## Live Stellar Protocol 30 Testnet Deployment
 
-All **5 production contracts** and **15 end-to-end lifecycle transactions** are live and independently verifiable on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
+The baseline CLI deployment recorded **five WASM builds** and **15 lifecycle receipts** on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
 
 | Contract | Testnet Contract ID | Compiled WASM SHA-256 |
 | --- | --- | --- |
@@ -91,35 +101,34 @@ Measured directly on Soroban Protocol 30 (`soroban-sdk 30.1.0`) host budget mete
 
 ### Prerequisites
 
-- **Node.js** `>= 22.12.0` and **pnpm** `12.x` (`corepack enable`)
+- **Node.js** `24.x` and **pnpm** `12.x` (`corepack enable`)
 - **Rust** toolchain with `wasm32v1-none` target (`rustup target add wasm32v1-none`)
 - **Stellar CLI** `>= 30.1.0` (`brew install stellar-cli` or `cargo install stellar-cli`)
 
 ### 1. Install Dependencies & Run Complete End-to-End Verification (1 Command)
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm verify
 ```
 
-`pnpm verify` is 100% self-contained from a fresh clone and runs all 5 layers end-to-end:
-1. `pnpm contracts:build` — Compiles all 5 optimized `wasm32v1-none` Soroban contracts
+`pnpm verify` runs the following checks. The final check needs the deployed Testnet state. Use `pnpm verify:local` to omit that RPC check.
+1. `pnpm contracts:build` — Compiles the test fixture and all 5 optimized `wasm32v1-none` Soroban contracts
 2. `pnpm contracts:test` — **31 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, VK curve checks, timelock-bypass & yield-detach guards)
-3. `pnpm sdk:test` — TypeScript strict typecheck + **3 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
+3. `pnpm sdk:test` — TypeScript strict typecheck + **4 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
 4. `pnpm web:build` — Next.js 15 typecheck and production build
 5. `pnpm verify:testnet` — Live read-only RPC verification against all 5 deployed Stellar Protocol 30 Testnet contracts (including yield pool `position_balance == 0`, registry V2 track hash parity, and live `Groth16Verifier::verify` BN254 pairing check)
 
-### 2. Launch the AEON Web Studio (Local UI, Printable QR Seals & Live Testnet RPC Lab)
+### 2. Browser verification
 
-```bash
-pnpm web:dev
+```sh
+pnpm exec playwright install chromium
+pnpm verify:browser
+# Optional: creates real public Testnet transactions from disposable wallets
+node scripts/journey.mjs --live
 ```
 
-Open `http://localhost:3000` to:
-- **Tab 1 — Live Testnet Vault:** Inspect live Stellar Testnet contract state, yield unwind status (`0 stroops`), and all 15 verified transactions
-- **Tab 2 — Quantum Heir Seal QR Studio:** Build custom beneficiary splits (summing to 10,000 bps), compute the 32-byte Poseidon Merkle root, print offline **Quantum Heir Seal** QR cards, and copy/load the compact QR payload
-- **Tab 3 — ZK + ML-DSA-65 Claim Lab:** Paste either a full `HeirSeal` or scanned compact QR payload, sign the exact 137-byte Soroban XDR canonical `claim_message` with ML-DSA-65, verify the freshly generated BN254 Groth16 proof directly against the **live Stellar Protocol 30 Testnet `Groth16Verifier` contract via RPC**, and run a **1-Bit Tamper Attack**
-- **Tab 4 — Governance, WebAuthn Passkey & Honesty:** Register a real hardware/platform browser `secp256r1` passkey (`ES256`) and extract Soroban's exact 65-byte uncompressed pubkey & 64-byte low-S signature
+Use AEON_CHANNEL=chrome with an existing Chrome installation. The browser runner starts its own localhost server. It never submits a hackathon entry. Default mode reads the baseline deployment and exercises the interface without posting transactions. [Verification guide](.agents/skills/verify-aeon/SKILL.md).
 
 ### 3. Re-Run a Fresh Live Testnet Deployment (Optional)
 
@@ -127,7 +136,7 @@ Open `http://localhost:3000` to:
 pnpm demo:testnet
 ```
 
-Funds fresh Testnet accounts via Friendbot, uploads all 5 compiled WASMs, deploys `AeonRegistry`, `AeonYieldPool`, standalone `Groth16Verifier`, and a `CAP-85` `ExternalRef` vault, asserts byte-for-byte SDK/contract XDR parity, runs a `secp256r1` passkey heartbeat, executes an atomic V1 → V2 upgrade, claims 60% with a fresh Groth16 + ML-DSA-65 proof, verifies replay & tamper rejection, and updates `deployments/testnet-latest.json`.
+This overwrites the local deployment file. Use a separate checkout to preserve the registry used by your cards. The command funds fresh Testnet accounts via Friendbot, uploads all 5 compiled WASMs, deploys `AeonRegistry`, `AeonYieldPool`, standalone `Groth16Verifier`, and a `CAP-85` `ExternalRef` vault, asserts byte-for-byte SDK/contract XDR parity, runs a `secp256r1` passkey heartbeat, executes an atomic V1 → V2 upgrade, claims 60% with a fresh Groth16 + ML-DSA-65 proof, verifies replay & tamper rejection, and updates `deployments/testnet-latest.json`.
 
 ---
 

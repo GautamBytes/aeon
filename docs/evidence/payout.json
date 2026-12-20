@@ -1,0 +1,31 @@
+{
+  "vault": "CC53MVVU55LRPWCCQWKYKPA2NUMKISJCIZEA7LPYVIKEY4SOLYJOTG3H",
+  "receipts": [
+    "aa2493293ee92f2705cad6aa6cd787e1e81d0505d70fb774a415bf7b268a501b",
+    "b97fc5df274eb4a0789d1899cc77e5914413c649b2782f4cd63681a9cd7ff151",
+    "e5f3877ed36a76f37c78387c07c2882563cf1b317d2bf668422ece34165c521b",
+    "ba63423d2d8d8764dd8363d78c4ed650c54690892bd81ecedd3cdaa20642bf7a"
+  ],
+  "tx": "https://horizon-testnet.stellar.org/transactions/0519a561686dbd181828da0da0209966299a4ae9e930e686ef4599c5a04e9409",
+  "credit": {
+    "_links": {
+      "operation": {
+        "href": "https://horizon-testnet.stellar.org/operations/27264005718458369"
+      },
+      "succeeds": {
+        "href": "https://horizon-testnet.stellar.org/effects?order=desc&cursor=27264005718458369-2"
+      },
+      "precedes": {
+        "href": "https://horizon-testnet.stellar.org/effects?order=asc&cursor=27264005718458369-2"
+      }
+    },
+    "id": "0027264005718458369-0000000002",
+    "paging_token": "27264005718458369-2",
+    "account": "GCBVCD23X7N667I5BTATJFNJW4VIPEZHM72JO7M6JQ5GDM6ETKQLPPVJ",
+    "type": "account_credited",
+    "type_i": 2,
+    "created_at": "2026-12-20T10:38:56Z",
+    "asset_type": "native",
+    "amount": "6.0000000"
+  }
+}

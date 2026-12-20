@@ -1,5 +1,13 @@
 # Security Model & Audit Notes — AEON
 
+## Local rehearsal
+
+Use only disposable accounts, synthetic labels and Testnet XLM. The server holds the account signer for up to two hours, grants access by an HTTP-only session cookie, and loses the key on restart. A party controlling the running machine can control the Testnet wallet. Use separate profiles, one process and one port. Do not run a public service. A passkey authorizes the local check-in service, which submits the owner transaction. It does not protect all session actions.
+
+The guided page keeps the credential seed in browser memory and in the private printed or downloaded card. Custody of a copy is enough to attempt collection. The local proof generator processes witness data. The separate lab uses server-generated sample credentials. Never use real credentials there. The contract hides the split at seal time. Claim arguments include an address and share.
+
+The P-256 method below is demonstrated by the CLI. There is no external audit, real-asset recovery guarantee, or unattended storage maintenance. Testnet resets or archived state can interrupt the demonstration.
+
 ## Cryptographic Primitives
 
 | Layer | Primitive | Enforcement Location |

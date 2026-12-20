@@ -21,25 +21,27 @@ This file documents the build, test, and verification commands for the AEON repo
    ```bash
    pnpm install
    ```
-2. Run the complete self-contained build, test, and live Testnet verification suite:
+2. Run the complete network-connected build, test, and live Testnet verification suite:
    ```bash
    pnpm verify
    ```
    `pnpm verify` executes in order:
    - `pnpm contracts:build`: Compiles all 5 optimized `wasm32v1-none` Soroban contracts.
    - `pnpm contracts:test`: 31 passed, 0 failed (`aeon-groth16-verifier`: 7, `aeon-p30-spike`: 7, `aeon-registry`: 3, `aeon-vault`: 14).
-   - `pnpm sdk:test`: TypeScript `tsc --noEmit` exits 0; 3 Node tests pass.
+   - `pnpm sdk:test`: TypeScript `tsc --noEmit` exits 0; 4 Node tests pass.
    - `pnpm web:build`: TypeScript `tsc --noEmit` and `next build` exit 0.
    - `pnpm verify:testnet`: Confirms live Testnet state for:
-     - `AeonRegistry` (`CAXU54DTQFHXFGKIUQ2BRXASRGPGKGNCJOVGBZPY7CYC4MTYBDKMVV4A`, `vault_count=1`, track WASM matches V2)
+     - `AeonRegistry` (`CAXU54DTQFHXFGKIUQ2BRXASRGPGKGNCJOVGBZPY7CYC4MTYBDKMVV4A`, `vault_count increases with each new browser vault`, track WASM matches V2)
      - `AeonVault` (`CDIXXNWLH7P6DOPQWUFR2HVKDCXXF2YBYWM62VQZCXJZ6GB5Z5RGVPHN`, `version=v2`, `claimed_bps=6000`, `guardian_delay_secs=5`, Alice nullifier spent)
      - `AeonYieldPool` (`CDCTY3OVYSZGY4N6CQZPFGPYYRTO25JF6FD2T5BLUJ26TQ7P4QX5U6TH`, vault `position_balance=0`)
      - `Groth16Verifier` (`CB5WDLNVVHVQCA37363WECDXX7YMMZGH5XGPETVFYQS4D23BU3NKH3CS`, live BN254 pairing check returns `true`)
 3. Start the local web application:
    ```bash
-   pnpm web:dev
+   pnpm --filter @aeon/web start
    ```
 4. Optionally run a fresh end-to-end Testnet deployment (requires network access to Friendbot and `https://soroban-testnet.stellar.org`):
    ```bash
    pnpm demo:testnet
    ```
+
+The guided owner and heir flow is at /. The original technical studio is at /lab. Run the verification guide in .agents/skills/verify-aeon for browser checks. Keep test signing sessions local. Run fresh CLI deployments in isolated clones.
