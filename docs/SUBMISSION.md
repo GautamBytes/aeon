@@ -1,5 +1,7 @@
 # AEON | Stellar Hacks Full Orbit
 
+[Watch the 2:56 film and inspect the transactions](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf) · [Testnet evidence](RESULTS.md)
+
 ## Short description
 
 Give each beneficiary a private card instead of a wallet recovery phrase. A Stellar vault holds test XLM and a commitment to the split. The owner can restart a timer by checking in. After inactivity, each heir can prove their share and collect it from another browser.
@@ -20,7 +22,7 @@ Other projects such as [Lattice Will](https://github.com/Afar88/lattice-will) an
 2. Add fictional beneficiaries at 60% and 40%. Edit a split to show why a stale card cannot be issued. Restore the split, seal the commitment and save one card privately.
 3. Enable a passkey and check in. The browser verifies user presence with the local service, which signs the owner transaction. Show its hash and the restarted timer.
 4. Open an independent browser profile. Load the first card and show the remaining wait. Keep the QR and JSON off camera. Explain that possession grants access, so copies matter.
-5. Claim 6 test XLM after expiry. Open the transaction on Horizon and inspect the account credit. Try the same card again and refresh the owner view. A single claim is visible on both sides.
+5. Claim 6 test XLM after expiry. Open the transaction on Horizon and inspect the account credit. Try the same card again and refresh the owner view. Then claim the second card in a third profile. Confirm a 4 XLM credit and a zero vault balance.
 6. Show the evidence lab separately. The baseline CLI run includes a governed vault upgrade, a software P-256 heartbeat and the unwind of a Blend-compatible test pool. The interactive browser run uses the upgraded registry and a plain test XLM deposit.
 
 ## Recovery and continuity
@@ -33,11 +35,4 @@ Soroban checks a Groth16 membership proof against the sealed allocation, verifie
 
 ## Important limits
 
-Only use the deposit flow. A direct transfer after payments start goes to the last claimant along with any rounding remainder. The CLI can operate independently of the website but still requires the project, a private credential, an active Testnet destination and the network. The disposable signer is a local demonstration. The current extension integration is Varial, formerly Freighter. A separate [extension verification](devices/VARIAL.md) confirmed five signed owner operations including a check-in after reconnecting. The walkthrough predates that SDK update.
-
-## Evidence and release checklist
-
-- Include the repository URL after publication and pin the judged revision. Provide the README, license, security notes, verification guide, live receipts and demo. Use [the market brief](HACKATHON-MARKET.md) to distinguish assumptions from evidence.
-- Verify the [organizer page](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) for the live cutoff, registration, current submission fields and eligibility. The saved research recorded 29 December 2026 20:00 UTC. Allow time for any changes.
-- Recheck live state just before submission. A Testnet reset or expired contract state can invalidate older receipts. Never publish a real card, wallet secret, unredacted QR, or a hosted version of the local signer.
-- State the limits: Testnet prototype, no external security audit, no human adoption claims, no legal determination of inheritance, no mainnet deployment. No submission has been sent by this workflow.
+Only use the deposit flow. A direct transfer after payments start goes to the last claimant along with any rounding remainder. The CLI can operate independently of the website but still requires the project, a private credential, an active Testnet destination and the network. The disposable signer is a local demonstration. The current extension integration is Varial, formerly Freighter. A separate [extension verification](devices/VARIAL.md) confirmed five signed owner operations including a check-in after reconnecting. The extension trial used a separate disposable wallet. The film combines an imagined family story with recorded Testnet trials.

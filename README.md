@@ -1,5 +1,7 @@
 # AEON | Rehearse a digital inheritance on Stellar
 
+[Watch the 2:56 film and inspect the transactions](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf) · [Testnet evidence](docs/RESULTS.md)
+
 What would someone need to collect their share if you stopped checking in? AEON lets an owner deposit test XLM and issue a private card to each heir. A second browser can read one card, check the sealed plan and receive that share after inactivity. The owner never gives the heir their account secret.
 
 **Testnet prototype only.** Use fictional labels. A copied card can be used by someone else. Inactivity does not establish death. This does not create a legal will. By default the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Varial with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
@@ -10,9 +12,9 @@ What would someone need to collect their share if you stopped checking in? AEON 
 
 [Field notebook](apps/web/public/field-kit.html) · [Two-pair study plan](docs/PILOT.md) · [Problem evidence](docs/problem-evidence.md). Use the notebook only for coded notes. The /study timer is practice only.
 
-## Try it with three browser profiles
+## How to run the demo
 
-Use Node 24 and pnpm 12.29.0. The web walkthrough uses the existing Testnet registry and the included circuit artifacts. It needs network access to Friendbot and Stellar RPC.
+Use Node 24 and pnpm 12.29.0. No environment variables or personal wallet are required for the guided demo. The web walkthrough uses the existing Testnet registry and the included circuit artifacts. It needs network access to Friendbot and Stellar RPC.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -28,7 +30,7 @@ pnpm --filter @aeon/web start
 
 **Trust boundaries.** The guided page generates the card key and signs locally. Its prover receives the public key, share, salt and Merkle path. The local wallet service verifies WebAuthn and signs the owner heartbeat. The separate CLI uses a software P-256 key with the contract's direct signature method. Sealing publishes a commitment. Claims disclose the recipient address and share. An outer Stellar account still signs transactions.
 
-[Rehearsal evidence](docs/RESULTS.md) · [Product assumptions and human trials](docs/VALIDATION.md) · [Submission draft](docs/SUBMISSION.md) · [Implementation plan](docs/PLAN.md) · [Security](SECURITY.md)
+[Rehearsal evidence](docs/RESULTS.md) · [Product assumptions and human trials](docs/VALIDATION.md) · [Project overview](docs/SUBMISSION.md) · [Implementation plan](docs/PLAN.md) · [Security](SECURITY.md)
 
 ## Architecture
 
@@ -98,7 +100,7 @@ Live Testnet negative simulations also confirmed fail-closed rejection:
 - Check the remaining storage lifetime and use Renew storage and Renew registry while entries are live. Expired or archived data is outside this tool's recovery guarantee.
 - [Measurement](docs/VALIDATION.md) and [local evidence](docs/RESULTS.md). The system has been exercised with automated profiles. Unassisted human trials are still open.
 
-## How to Run
+## Build and verify the contracts
 
 ### Prerequisites
 
@@ -178,6 +180,6 @@ aeon/
 
 ## License
 
-MIT — see [`LICENSE`](./LICENSE).
+AEON’s original code uses the [MIT license](LICENSE). The compiled witness calculator includes GPL-3.0 templates. See [third-party notices and corresponding source](THIRD-PARTY.md).
 
 [Scope 23 device and restart tests](docs/DEVICE-TESTS.md) include the verified Testnet recovery, physical checks still pending, and reproducible local scripts.

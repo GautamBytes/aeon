@@ -1,7 +1,7 @@
 ts	phase	decision	why	evidence	result
-2026-12-20T15:58:00+05:30	Build	Compile the spike first	Fresh Rust tests include its WASM	d31e407	31 tests passed
-2026-12-20T16:00:00+05:30	Cards	Separate local signing and proving	Do not send bearer seeds to the prover	130aa6f	4 SDK tests passed
-2026-12-20T16:02:00+05:30	Lab	Invalidate pending requests and clear results	Edited splits must not be printable	74088dd	390px regressions passed
+2026-12-20T15:58:00+05:30	Build	Compile the spike first	Fresh Rust tests include its WASM	4bb505e	31 tests passed
+2026-12-20T16:00:00+05:30	Cards	Separate local signing and proving	Do not send bearer seeds to the prover	cf5bf14	4 SDK tests passed
+2026-12-20T16:02:00+05:30	Lab	Invalidate pending requests and clear results	Edited splits must not be printable	411a10d	390px regressions passed
 2026-12-20T16:04:00+05:30	Recovery	Use a locally served QR reader	The initial decoder failed on the dense image	apps/web/src/app/api/reader/route.ts	Independent profile recovered card
 2026-12-20T16:06:00+05:30	Checks	Count traffic per regression phase	The combined check included earlier live requests	scripts/journey.mjs	Combined run passed
 2026-12-20T16:09:16+05:30	Settlement	Require both public credits	A proof result alone is insufficient	docs/RESULTS.md	10 test XLM distributed

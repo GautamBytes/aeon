@@ -2,11 +2,11 @@
 
 Follow-up: [Varial verification](devices/VARIAL.md) supersedes the earlier limitation about extension signing below. Second-device verification remains open.
 
-20 December 2026 · Scope 26 · Started at b63cebc. The application and financial checks are in 75065ff and cb9b06c. This review changed no deployed contract, account or public state.
+20 December 2026 · Scope 26 · Started at d994d21. The application and financial checks are in 2db0878 and 47a74fc. This review changed no deployed contract, account or public state.
 
 ## Release decision
 
-The Testnet demonstration is reproducible on this machine. The receipts back up the historical payouts. The engineering changes still require a real wallet session and physical card trial. Do not present this as a mainnet custody product or an independent security audit.
+The Testnet demonstration is reproducible on this machine. The receipts back up the historical payouts. A later [Varial trial](devices/VARIAL.md) verified extension signing. Physical paper remains untested. Do not present this as a mainnet custody product or an independent security audit.
 
 | Priority | Finding | Action and remaining risk |
 |---|---|---|
@@ -14,9 +14,9 @@ The Testnet demonstration is reproducible on this machine. The receipts back up 
 | Before submission | Several README transaction labels, the fee, ledger, commitment and payout were stale. | Rebuilt the receipt table from the saved deployment. The clean build now checks seven labels and all listed contract addresses. The two-heir trial and separate CLI demo have different amounts. |
 | Before submission | A dropped deposit confirmation left the user free to retry without checking the balance. The lab lacked initial-load recovery. | Added a ledger check before deposit, a separate read-only reconciliation button and a retry after a snapshot failure. Tested one missing response in each engine. A temporarily stale ledger is still possible. Never blindly repeat a transaction. |
 | Before submission | The interval warning described immediate eligibility. | Both contract versions restart time on an interval change. The dashboard distinguishes that from reducing grace or revoking a hold. |
-| Before submission | Original extension dependency deprecated. | Replaced with @stellar/varial-sdk 7.0.0, updated the interface and retained the old storage key. External unsigned preparation passed. Extension approval, cancellation and a newly signed transaction are unverified. |
+| Before submission | Original extension dependency deprecated. | Replaced with @stellar/varial-sdk 7.0.0, updated the interface and retained the old storage key. External unsigned preparation passed. The [follow-up](devices/VARIAL.md) verified cancellation, signing and reconnection. |
 | Accessibility | Visible text and accessible names differed on two controls. A lab link was distinguished by color alone. | Corrected the names and underlined the link. Nine views in each automated engine returned zero violations for the selected rules. Automated checks cannot prove WCAG conformance. |
-| Before public hosting | The localhost signer uses temporary server-held keys. The local prover sees private inputs. | Never expose the interactive service publicly. Use the static [evidence viewer](evidence/index.html) for review. The private backup contains every bearer credential. |
+| Before public hosting | The localhost signer uses temporary server-held keys. The local prover sees private inputs. | Never expose the interactive service publicly. Use the static [evidence viewer](https://gautambytes.github.io/aeon/) for review. The private backup contains every bearer credential. |
 
 ## Checks and limits
 

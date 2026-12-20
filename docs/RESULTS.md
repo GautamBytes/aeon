@@ -1,6 +1,6 @@
 # AEON · Testnet evidence · 20 December 2026
 
-[Local evidence viewer](evidence/index.html) · [Captioned walkthrough](evidence/AEON-walkthrough.mp4)
+[Interactive replay](https://gautambytes.github.io/aeon/#replay) · [Captioned film](https://gautambytes.github.io/aeon/AEON-film.mp4) · [Saved receipts](evidence/receipts.json)
 
 ## Main rehearsal
 

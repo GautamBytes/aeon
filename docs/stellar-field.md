@@ -1,6 +1,6 @@
 # Stellar Hacks Full Orbit · Field review
 
-**20 December 2026 · AEON baseline b63cebc**
+**20 December 2026 · AEON baseline d994d21**
 
 **Lead with private allocation and independent recovery.** At least two other public Full Orbit projects describe inheritance after inactivity. One supports multiple heirs and personal letters. Another demonstrates family recovery after losing a card. A timer or a post-quantum signature alone cannot carry the novelty claim.
 

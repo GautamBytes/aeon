@@ -1,6 +1,6 @@
 # AEON | Varial extension verification
 
-20 December 2026 · Tested against AEON 79c25fc on localhost:3005 with @stellar/varial-sdk 7.0.0. [Official Varial 5.54.0 release](https://github.com/stellar/freighter/releases/tag/5.54.0), verified against the publisher's SHA-256, loaded in an isolated Chromium profile. Only disposable accounts and free Stellar Testnet assets were used.
+20 December 2026 · Tested against AEON a25a190 on localhost:3005 with @stellar/varial-sdk 7.0.0. [Official Varial 5.54.0 release](https://github.com/stellar/freighter/releases/tag/5.54.0), verified against the publisher's SHA-256, loaded in an isolated Chromium profile. Only disposable accounts and free Stellar Testnet assets were used.
 
 ## Outcome
 

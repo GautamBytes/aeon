@@ -1,6 +1,6 @@
 # Scope 23 | Device and restart checks
 
-20 December 2026 · Tested at d702a4d on this Mac. The earlier Scope 24 study is on hold. This run created public Stellar Testnet transactions with disposable profiles only. No human study, mainnet use, personal wallet access or external release.
+20 December 2026 · Tested at 8f5c298 on this Mac. The earlier Scope 24 study is on hold. This run created public Stellar Testnet transactions with disposable profiles only. No human study, mainnet use, personal wallet access or external release.
 
 ## Verified
 
