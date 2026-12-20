@@ -106,7 +106,7 @@ Live Testnet negative simulations also confirmed fail-closed rejection:
 
 - **Node.js** `24.x` and **pnpm** `12.x` (`corepack enable`)
 - **Rust** toolchain with `wasm32v1-none` target (`rustup target add wasm32v1-none`)
-- **Stellar CLI** `>= 30.1.0` (`brew install stellar-cli` or `cargo install stellar-cli`)
+- **Stellar CLI** [30.1.0 binaries](https://github.com/stellar/stellar-cli/releases/tag/v30.1.0). Compiling the CLI from source on Ubuntu also requires `libdbus-1-dev` and `pkg-config`.
 
 ### 1. Install Dependencies & Run Complete End-to-End Verification (1 Command)
 

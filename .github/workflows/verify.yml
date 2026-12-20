@@ -13,7 +13,17 @@ jobs:
           node-version: 24
       - run: npm install -g pnpm@12.29.0
       - run: rustup target add wasm32v1-none
-      - run: cargo install --locked stellar-cli --version 30.1.0
+      - name: Install the verified Stellar CLI 30.1.0 Linux release
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 --output stellar.tar.gz \
+            https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz
+          echo '3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b  stellar.tar.gz' | sha256sum --check
+          mkdir stellar-cli
+          tar -xzf stellar.tar.gz -C stellar-cli
+          binary="$(find stellar-cli -name stellar -type f -print -quit)"
+          install -m 755 "$binary" "$HOME/.cargo/bin/stellar"
+          stellar --version
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:local
       - run: pnpm exec playwright install --with-deps chromium
