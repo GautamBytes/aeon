@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <link rel="icon" href="data:," />
+    <title>AEON · Field notebook</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #211937;
+        background: #fffbef;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #211937;
+        color: #ffdc48;
+        padding: 14px max(5vw, calc(50vw - 590px));
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      header strong {
+        font-size: 28px;
+        letter-spacing: -0.05em;
+      }
+      header span {
+        color: #a3f1d5;
+        font-size: 14px;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 26px 4% 55px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 14px;
+      }
+      h1 {
+        font: bold clamp(42px, 5vw, 72px) / 1 system-ui;
+        letter-spacing: -0.07em;
+      }
+      h2,
+      h3 {
+        letter-spacing: -0.04em;
+        line-height: 1.12;
+      }
+      h2 {
+        font-size: 28px;
+      }
+      h3 {
+        font-size: 21px;
+      }
+      .intro {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 8px 0 20px;
+      }
+      p {
+        max-width: 740px;
+      }
+      small {
+        font-size: 14px;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        padding: 10px 14px;
+        border: 2px solid #211937;
+        border-radius: 12px;
+        cursor: pointer;
+        background: white;
+      }
+      button {
+        font-weight: 720;
+        box-shadow: 2px 3px #211937;
+      }
+      button:not(:disabled):hover {
+        background: #ffb5d4;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.52;
+        box-shadow: none;
+      }
+      button:active:not(:disabled) {
+        transform: translate(2px, 2px);
+        box-shadow: none;
+      }
+      :focus-visible {
+        outline: 3px solid #5d36cb;
+        outline-offset: 3px;
+      }
+      .primary {
+        background: #ffdf51;
+      }
+      .modes,
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .modes button[aria-pressed='true'] {
+        background: #211937;
+        color: white;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin: 23px 0;
+      }
+      .stat,
+      section,
+      aside {
+        border: 2px solid #211937;
+        border-radius: 21px;
+        box-shadow: 4px 5px #211937;
+        padding: 22px;
+      }
+      .stat {
+        background: #c9c3ff;
+        position: relative;
+      }
+      .stat:nth-child(2) {
+        background: #ffbad7;
+      }
+      .stat:nth-child(3) {
+        background: #a5ebd4;
+      }
+      .stat b {
+        font-size: 36px;
+        letter-spacing: -0.06em;
+        display: block;
+      }
+      .stat span {
+        font-weight: 720;
+      }
+      .stat i {
+        font-size: 30px;
+        position: absolute;
+        right: 20px;
+        top: 15px;
+        font-style: normal;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1.24fr 1fr;
+        align-items: start;
+        gap: 23px;
+      }
+      section,
+      aside {
+        background: white;
+        padding: clamp(18px, 2.6vw, 32px);
+        min-width: 0;
+      }
+      aside {
+        background: #f3efff;
+      }
+      label {
+        font-weight: 650;
+        display: block;
+        margin: 17px 0;
+      }
+      select {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        white-space: normal;
+        font-weight: 470;
+      }
+      input[type='checkbox'] {
+        accent-color: #5934da;
+        width: 19px;
+        height: 19px;
+        vertical-align: middle;
+        margin: 0 9px 0 0;
+      }
+      details {
+        border-top: 1px dashed #938aa9;
+        margin-top: 18px;
+        padding: 14px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 730;
+      }
+      summary + p {
+        margin-top: 12px;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-inline-size: 0;
+      }
+      #notice,
+      .info {
+        background: #eee9ff;
+        padding: 15px 17px;
+        border-radius: 14px;
+      }
+      #notice[data-mode='human'] {
+        background: #d9f7ea;
+      }
+      .time {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 15px;
+        background: #211937;
+        color: white;
+        border-radius: 15px;
+        margin-bottom: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .time b {
+        font-size: 28px;
+        color: #ffdf51;
+      }
+      .danger {
+        background: #fff1ee;
+      }
+      li {
+        margin-bottom: 9px;
+      }
+      #log {
+        padding-left: 0;
+        list-style: none;
+      }
+      #log li {
+        padding: 9px;
+        background: #fff;
+        border-radius: 9px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 9px;
+        overflow-wrap: anywhere;
+      }
+      #log button {
+        font-size: 13px;
+        padding: 5px 10px;
+      }
+      #result {
+        white-space: pre-line;
+        margin-top: 16px;
+      }
+      #message {
+        font-weight: 700;
+        color: #7d2147;
+      }
+      #import {
+        display: block;
+        width: 100%;
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      hr {
+        border: none;
+        border-top: 2px dashed #211937;
+        margin: 24px 0;
+      }
+      .foot {
+        margin-top: 28px;
+        font-size: 14px;
+      }
+      a {
+        color: #4925be;
+      }
+      #guide {
+        margin: 17px 0;
+      }
+      #guide li {
+        margin-bottom: 9px;
+      }
+      ol {
+        padding-left: 21px;
+      }
+      @media (max-width: 760px) {
+        .split {
+          grid-template-columns: 100%;
+        }
+        .row {
+          gap: 9px;
+        }
+        .stat {
+          padding: 12px;
+          border-radius: 14px;
+        }
+        .stat i {
+          display: none;
+        }
+        .stat b {
+          font-size: 25px;
+        }
+        .stat span {
+          font-size: 13px;
+        }
+        .controls button {
+          font-size: 14px;
+          padding: 9px;
+        }
+        main {
+          padding-inline: 5%;
+        }
+        h1 {
+          font-size: 45px;
+        }
+        header span {
+          font-size: 12px;
+        }
+      }
+      @media print {
+        header,
+        .intro,
+        .split > section,
+        .controls,
+        .modes,
+        details,
+        #log button,
+        .foot,
+        #message {
+          display: none;
+        }
+        .split {
+          display: block;
+        }
+        .stat,
+        aside {
+          box-shadow: none;
+        }
+        body {
+          font-size: 12pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><strong>✦ aeon</strong><span>Facilitator only · Offline · No uploads</span></header>
+    <main>
+      <div class="intro">
+        <h1>Field notebook</h1>
+        <div class="modes">
+          <button id="practice" aria-pressed="true">Practice</button
+          ><button id="human" aria-pressed="false">Human study</button>
+        </div>
+      </div>
+      <div id="notice" data-mode="practice">
+        Practice only. These records never count as human evidence.
+      </div>
+      <div class="row">
+        <div class="stat">
+          <i aria-hidden="true">✎</i><b id="countH">0 / 5</b><span>Holder interviews</span>
+        </div>
+        <div class="stat">
+          <i aria-hidden="true">♥</i><b id="countP">0 / 2</b><span>Pairs observed</span>
+        </div>
+        <div class="stat">
+          <i aria-hidden="true">✦</i><b id="countD">0 / 2</b><span>Wallet reviews</span>
+        </div>
+      </div>
+      <div class="split">
+        <section>
+          <h2 id="title">New session</h2>
+          <form id="form">
+            <fieldset id="setup">
+              <label
+                >Session type<select id="kind">
+                  <option value="holder">Holder interview</option>
+                  <option value="owner">Owner setup</option>
+                  <option value="heir">Heir recovery</option>
+                  <option value="developer">Wallet developer review</option>
+                </select></label
+              >
+              <label id="slotLabel">Session code<select id="slot"></select></label>
+              <div id="consent" hidden>
+                <p>
+                  Ask before recording. “This is a voluntary prototype study using fictional
+                  examples and free Testnet tokens. The ledger is public. I record only coded
+                  answers, timing and assistance, without names or wallet details. You can skip a
+                  question or stop. May I keep those notes locally for this review?”
+                </p>
+                <label
+                  ><input type="checkbox" id="agree" />Adult participant agreed to local
+                  notes</label
+                >
+                <label
+                  ><input type="checkbox" id="aggregate" />Separately agreed to anonymous aggregate
+                  reporting</label
+                >
+              </div>
+            </fieldset>
+            <div id="instructions" class="info"></div>
+            <div id="guide"></div>
+            <button class="primary" id="start" type="button">Start session</button>
+            <fieldset id="during" hidden disabled>
+              <div class="time">
+                <b id="timer">00:00</b><span id="waitLabel">Ledger wait 0s</span>
+              </div>
+              <div id="tools" class="controls">
+                <button type="button" id="wait">Start ledger wait</button
+                ><button type="button" id="help">Record help (0)</button>
+              </div>
+              <div id="questions"></div>
+              <div class="controls">
+                <button class="primary" id="finish">Save observation</button
+                ><button type="button" id="cancel">Discard session</button>
+              </div>
+            </fieldset>
+          </form>
+          <p id="message" role="status"></p>
+        </section>
+        <aside>
+          <h2 id="reportTitle">Practice summary</h2>
+          <div id="result" aria-live="polite"></div>
+          <ol id="log"></ol>
+          <div class="controls">
+            <button id="export" class="primary">Save local file</button
+            ><button id="summary">Save summary</button>
+          </div>
+          <p>
+            <small
+              >Save after each session. Refreshing clears the notebook. Reopen by loading your last
+              file. Practice and human data stay separate.</small
+            >
+          </p>
+          <details>
+            <summary>Load or clear records</summary>
+            <label>Load saved notebook<input type="file" accept=".json" id="import" /></label>
+            <p>
+              Only this notebook’s files work. Duplicate codes are rejected. Remove a record first
+              to correct it.
+            </p>
+            <button class="danger" id="erase">Clear this mode</button>
+          </details>
+          <details>
+            <summary>Which codes go together?</summary>
+            <p>
+              H1–H5 are five different holders. H1 and H2 may also be the owners of pairs A and B.
+              Use a different adult for each heir. D1 and D2 are two different wallet developers.
+              Keep names and contact details outside this notebook.
+            </p>
+          </details>
+          <details>
+            <summary>What counts as unassisted?</summary>
+            <p>
+              Both people must reach the correct outcome on the first attempt without hints. The
+              owner must explain the risk of a copy and the timer, and the heir must find their own
+              receipt. Keep all failures. Do not swap in a better second attempt.
+            </p>
+          </details>
+        </aside>
+      </div>
+      <p class="foot">
+        Do not enter personal data, financial amounts, keys, screenshots, quotes or wallet
+        addresses. Files are plain local JSON. The summary is for internal review. No outreach,
+        testimonials, uploads or automatic publishing.
+      </p>
+    </main>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const modes = { practice: [], human: [] };
+      let mode = 'practice',
+        active = null,
+        dirty = { practice: false, human: false };
+      const definitions = {
+        holder: {
+          slots: ['H1', 'H2', 'H3', 'H4', 'H5'],
+          intro:
+            'Interview before showing AEON. Recruit a current crypto holder. Record categories only. Never ask for the location of a backup.',
+          prompts: [
+            'What would someone you trust do if you could not help them tomorrow?',
+            'Tell me about the last time you checked whether that would work.',
+            'What already works well? What has actually gone wrong?',
+            'What, if anything, would make you change your current approach?',
+          ],
+          fields: {
+            experience: [
+              'Current wallet use',
+              'Stellar self-custody',
+              'Other self-custody',
+              'Exchange only',
+              'Mixed',
+              'Prefer not to say',
+            ],
+            method: [
+              'Existing approach',
+              'No arrangement',
+              'Instructions',
+              'Shared recovery access',
+              'Multiple signers',
+              'Custodian or service',
+              'Other',
+              'Skipped',
+            ],
+            drill: [
+              'Last recovery rehearsal',
+              'Within 12 months',
+              'Over 12 months ago',
+              'Never',
+              'Unsure or skipped',
+            ],
+            problem: [
+              'Strongest evidence of a problem',
+              'Past failed handoff',
+              'Past difficult handoff',
+              'Concern without an attempt',
+              'No problem reported',
+              'Skipped',
+            ],
+            barrier: [
+              'Main reason to keep the current approach',
+              'Already works',
+              'No urgency',
+              'Unsafe to copy',
+              'Missed check-ins',
+              'Too technical',
+              'Cost',
+              'Other',
+              'None or skipped',
+            ],
+            next: [
+              'Observed next step',
+              'Requested a rehearsal',
+              'Discussed only',
+              'Declined',
+              'Skipped',
+            ],
+          },
+        },
+        owner: {
+          slots: ['A', 'B'],
+          intro:
+            'Read only the task. “Use 10 test XLM. Leave 60% to Alex and 40% to Sam, then give Alex only their card.” Use a separate empty profile. Do not explain the controls.',
+          prompts: [
+            'Observe allocation and distribution. A whole household backup is not an individual card.',
+            'After setup ask what a photograph of the card would allow.',
+            'Ask what happens if a check-in is missed and whether the owner can still intervene.',
+          ],
+          fields: {
+            outcome: [
+              'Observed outcome',
+              'Correct split and single card',
+              'Incorrect split',
+              'Backup or wrong card handed over',
+              'Incomplete',
+              'Stopped',
+            ],
+            copied: ['Explained copied-card risk', 'Yes', 'No', 'Not checked'],
+            timer: ['Explained inactivity and first payment', 'Yes', 'No', 'Not checked'],
+            stale: [
+              'After the task, did an edited split invalidate old draft cards?',
+              'Yes',
+              'No',
+              'Not checked',
+            ],
+          },
+        },
+        heir: {
+          slots: ['A', 'B'],
+          intro:
+            'Use a fresh profile with only Alex’s individual test card and the app link. Say “Collect your share and show me how you know it arrived.” Do not tell them the expected amount.',
+          prompts: [
+            'Pause the active-task clock only while waiting for ledger operations or unlock.',
+            'Record the amount shown and independent receipt separately. Ask what the card permits someone else to do.',
+            'Keep any failure in the denominator. Do not assist unless asked, then count every hint.',
+          ],
+          fields: {
+            outcome: ['Observed payout', '6 test XLM', 'Different amount', 'No payment', 'Stopped'],
+            receipt: ['Found the correct account credit independently', 'Yes', 'No', 'Not checked'],
+            familiarity: [
+              'Prior crypto experience',
+              'New to crypto',
+              'Used an exchange',
+              'Used a self-custody wallet',
+              'Skipped',
+            ],
+            copied: ['Explained copied-card risk', 'Yes', 'No', 'Not checked'],
+          },
+        },
+        developer: {
+          slots: ['D1', 'D2'],
+          intro:
+            'Ask a wallet maintainer or integration engineer. Show Testnet evidence only after discussing how they handle recovery today.',
+          prompts: [
+            'What happens today when a family member has no funded account?',
+            'Which approval, key storage, privacy, support or archive requirement would prevent an integration?',
+            'Which component would you own? What would you reject?',
+            'Who would approve a pilot? What concrete next action, if any, did the team agree to?',
+          ],
+          fields: {
+            function: [
+              'Participant role',
+              'Wallet maintainer',
+              'Wallet integration engineer',
+              'Wallet product engineer',
+            ],
+            blocker: [
+              'First integration concern',
+              'Recipient onboarding',
+              'Signing',
+              'Credential custody',
+              'Privacy',
+              'Storage recovery',
+              'Support',
+              'Compliance',
+              'No blocker identified',
+              'Other',
+              'Skipped',
+            ],
+            build: [
+              'Preferred approach',
+              'Build internally',
+              'Integrate SDK',
+              'Keep current solution',
+              'Undecided',
+              'Skipped',
+            ],
+            budget: [
+              'Procurement evidence',
+              'Budget owner identified',
+              'No identified budget',
+              'Unknown or skipped',
+            ],
+            decision: [
+              'Strongest next step',
+              'Specific technical review agreed',
+              'Requested documentation',
+              'No commitment',
+              'Declined',
+              'Skipped',
+            ],
+          },
+        },
+      };
+      for (const k of ['owner', 'heir'])
+        definitions[k].fields.obstacle = [
+          'First obstacle',
+          'None',
+          'Wallet',
+          'Allocation',
+          'Recovery card',
+          'Timer',
+          'Receipt',
+          'Network',
+          'Other',
+          'Skipped',
+        ];
+      const entries = () => modes[mode];
+      function opt(text, value) {
+        return new Option(text, value);
+      }
+      function instructions() {
+        const k = $('kind').value,
+          d = definitions[k];
+        $('slot').replaceChildren(
+          ...d.slots.map((x) => opt(k === 'owner' || k === 'heir' ? 'Pair ' + x : x, x)),
+        );
+        $('instructions').textContent = d.intro;
+        const list = document.createElement('ol');
+        d.prompts.forEach((t) => {
+          const li = document.createElement('li');
+          li.textContent = t;
+          list.append(li);
+        });
+        $('guide').replaceChildren(list);
+        $('questions').replaceChildren();
+        for (const [key, [label, ...values]] of Object.entries(d.fields)) {
+          const l = document.createElement('label'),
+            input = document.createElement('select');
+          input.name = key;
+          input.required = true;
+          input.append(opt('Choose an observation', ''), ...values.map((x) => opt(x, x)));
+          l.append(label, input);
+          $('questions').append(l);
+        }
+        $('tools').hidden = !['owner', 'heir'].includes(k);
+        if ($('tools').hidden) $('tools').style.display = 'none';
+        else $('tools').style.display = 'flex';
+        resetConsent();
+      }
+      function resetConsent() {
+        $('agree').checked = false;
+        $('aggregate').checked = false;
+        ready();
+      }
+      function message(t) {
+        $('message').textContent = t;
+      }
+      function taken(k, s) {
+        return entries().some((r) => r.kind === k && r.slot === s);
+      }
+      function ready() {
+        const duplicate = taken($('kind').value, $('slot').value);
+        $('start').disabled = duplicate || (mode === 'human' && !$('agree').checked);
+        if (!active) message(duplicate ? 'Already recorded. Choose the next code.' : '');
+      }
+      function changeMode(m) {
+        if (active) return;
+        mode = m;
+        $('notice').dataset.mode = m;
+        $('practice').setAttribute('aria-pressed', m === 'practice');
+        $('human').setAttribute('aria-pressed', m === 'human');
+        $('consent').hidden = m === 'practice';
+        $('notice').textContent =
+          m === 'practice'
+            ? 'Practice only. These records never count as human evidence.'
+            : 'Human study · Use only real, consenting adults. Save notes privately. No synthetic records.';
+        $('reportTitle').textContent = m === 'practice' ? 'Practice summary' : 'Human observations';
+        instructions();
+        render();
+      }
+      function now() {
+        return performance.now();
+      }
+      function seconds(ms) {
+        return Math.round(ms / 1000);
+      }
+      function tick() {
+        if (!active) return;
+        const total = seconds(now() - active.t0);
+        $('timer').textContent =
+          String(Math.floor(total / 60)).padStart(2, '0') +
+          ':' +
+          String(total % 60).padStart(2, '0');
+        $('waitLabel').textContent =
+          active.waitAt === null
+            ? 'Ledger wait ' + seconds(active.waited) + 's'
+            : 'Ledger wait running';
+      }
+      function toggle(on) {
+        $('setup').disabled = on;
+        $('during').disabled = !on;
+        $('during').hidden = !on;
+        $('start').hidden = on;
+        for (const k of ['human', 'practice', 'erase', 'import', 'summary', 'export'])
+          $(k).disabled = on;
+        $('wait').textContent = 'Start ledger wait';
+        $('finish').disabled = false;
+        $('help').textContent = 'Record help (0)';
+        render();
+      }
+      function start() {
+        if (active || $('start').disabled) return;
+        active = { t0: now(), waited: 0, waitAt: null, assists: 0 };
+        toggle(true);
+        tick();
+        message('');
+        $('timer').scrollIntoView({ block: 'center' });
+      }
+      function valid(r) {
+        if (!r || typeof r !== 'object' || Array.isArray(r)) return false;
+        if (
+          Object.keys(r).length !== 9 ||
+          Object.keys(r).sort().join() !==
+            'aggregate,answers,assists,consent,elapsed,kind,mode,slot,wait'
+        )
+          return false;
+        if (
+          typeof r.kind !== 'string' ||
+          !Object.hasOwn(definitions, r.kind) ||
+          !definitions[r.kind].slots.includes(r.slot) ||
+          r.mode !== mode ||
+          r.consent !== (mode === 'human') ||
+          typeof r.aggregate !== 'boolean' ||
+          (mode === 'practice' && r.aggregate)
+        )
+          return false;
+        if (
+          ![r.elapsed, r.wait, r.assists].every(
+            (n) => Number.isSafeInteger(n) && n >= 0 && n <= 86400,
+          ) ||
+          r.wait > r.elapsed ||
+          !r.answers ||
+          typeof r.answers !== 'object'
+        )
+          return false;
+        if (['holder', 'developer'].includes(r.kind) && (r.wait || r.assists)) return false;
+        if (r.kind === 'heir' && r.answers.receipt === 'Yes' && r.answers.outcome !== '6 test XLM')
+          return false;
+        const keys = definitions[r.kind].fields;
+        return (
+          Object.keys(keys).length === Object.keys(r.answers).length &&
+          Object.entries(keys).every(([key, values]) => values.slice(1).includes(r.answers[key]))
+        );
+      }
+      function finish(e) {
+        e.preventDefault();
+        if (!active || active.waitAt !== null || !$('form').reportValidity()) return;
+        const r = {
+          mode,
+          kind: $('kind').value,
+          slot: $('slot').value,
+          consent: mode === 'human' && $('agree').checked,
+          aggregate: mode === 'human' && $('aggregate').checked,
+          elapsed: seconds(now() - active.t0),
+          wait: seconds(active.waited),
+          assists: active.assists,
+          answers: Object.fromEntries(new FormData($('form'))),
+        };
+        if (!valid(r) || taken(r.kind, r.slot)) {
+          message('Check the outcome and receipt. A correct receipt requires the 6 XLM payment.');
+          return;
+        }
+        entries().push(r);
+        dirty[mode] = true;
+        end();
+        message('Observation added. Save the local file before closing.');
+      }
+      function end() {
+        active = null;
+        instructions();
+        toggle(false);
+      }
+      function n(a, p) {
+        return a.filter(p).length;
+      }
+      function summarize() {
+        const list = entries(),
+          h = list.filter((r) => r.kind === 'holder'),
+          d = list.filter((r) => r.kind === 'developer'),
+          o = list.filter((r) => r.kind === 'owner'),
+          e = list.filter((r) => r.kind === 'heir');
+        const pairs = o
+          .map((owner) => ({ o: owner, h: e.find((r) => r.slot === owner.slot) }))
+          .filter((p) => p.h);
+        const paid = n(
+          e,
+          (r) =>
+            r.answers.outcome === '6 test XLM' && r.answers.receipt === 'Yes' && r.assists === 0,
+        );
+        const unaided = n(
+          pairs,
+          (p) =>
+            p.o.answers.outcome === 'Correct split and single card' &&
+            !p.o.assists &&
+            !p.h.assists &&
+            p.h.answers.outcome === '6 test XLM' &&
+            p.h.answers.receipt === 'Yes',
+        );
+        const safe = n(
+          pairs,
+          (p) =>
+            ['copied', 'timer', 'stale'].every((k) => p.o.answers[k] === 'Yes') &&
+            p.h.answers.copied === 'Yes',
+        );
+        const observed = n(h, (r) =>
+          ['Past failed handoff', 'Past difficult handoff'].includes(r.answers.problem),
+        );
+        const consent = n(list, (r) => r.aggregate);
+        const attempts = [...o, ...e];
+        const assisted = n(attempts, (r) => r.assists > 0);
+        const ratio = (value, total) => (total ? value + '/' + total : 'not observed');
+        const activeTimes = attempts.map((r) => r.elapsed - r.wait).sort((a, b) => a - b);
+        const m = Math.floor(activeTimes.length / 2);
+        const median = activeTimes.length
+          ? (activeTimes[m] + activeTimes[activeTimes.length - 1 - m]) / 2 + 's'
+          : 'not observed';
+        const countBy = (rows, key) =>
+          Array.from(new Set(rows.map((r) => r.answers[key])))
+            .map((k) => k + ' (' + n(rows, (r) => r.answers[key] === k) + ')')
+            .join(', ') || 'not observed';
+        const gate =
+          pairs.length !== 2
+            ? 'Waiting for two pairs'
+            : unaided === 2 && safe === 2
+              ? 'Both pairs met the study criteria'
+              : 'Review failed or unverified steps';
+        return {
+          h,
+          d,
+          o,
+          e,
+          pairs,
+          lines: [
+            'Holder interviews: ' +
+              h.length +
+              '/5. Reported prior difficulty or failure: ' +
+              ratio(observed, h.length) +
+              '.',
+            'Heirs with verified unaided recovery: ' + ratio(paid, e.length) + '.',
+            'Pairs completing unaided: ' + ratio(unaided, pairs.length) + '.',
+            'Pairs passing risk and edit checks: ' + ratio(safe, pairs.length) + '.',
+            gate + '.',
+            'Owner attempts: ' +
+              o.length +
+              '. Heir attempts: ' +
+              e.length +
+              '. Assisted attempts: ' +
+              assisted +
+              '. Median active time across both roles: ' +
+              median +
+              '.',
+            'First obstacles: ' + countBy(attempts, 'obstacle') + '.',
+            'Current approaches: ' + countBy(h, 'method') + '.',
+            'Reasons to keep existing approach: ' + countBy(h, 'barrier') + '.',
+            'Wallet blockers: ' + countBy(d, 'blocker') + '.',
+            'Wallet reviews: ' +
+              d.length +
+              '/2. Specific review agreed: ' +
+              n(d, (r) => r.answers.decision === 'Specific technical review agreed') +
+              '.',
+            mode === 'human'
+              ? 'Aggregate permission: ' +
+                ratio(consent, list.length) +
+                '. ' +
+                (consent < list.length
+                  ? 'Internal only. Some participants did not consent to aggregate use.'
+                  : 'Review permissions before any external use.')
+              : 'Practice data. Never report as user evidence.',
+          ],
+        };
+      }
+      function render() {
+        const s = summarize();
+        $('countH').textContent = s.h.length + ' / 5';
+        $('countP').textContent = s.pairs.length + ' / 2';
+        $('countD').textContent = s.d.length + ' / 2';
+        $('result').textContent = s.lines.join('\n\n');
+        $('log').replaceChildren();
+        entries().forEach((r, i) => {
+          const li = document.createElement('li'),
+            text = document.createElement('span'),
+            remove = document.createElement('button');
+          text.textContent =
+            definitions[r.kind].slots.length === 2 && r.kind !== 'developer'
+              ? 'Pair ' + r.slot + ' · ' + r.kind
+              : r.slot + ' · ' + r.kind;
+          text.textContent += ' · ' + (r.elapsed - r.wait) + 's active · ' + r.assists + ' hints';
+          remove.textContent = 'Remove';
+          remove.disabled = !!active;
+          remove.setAttribute('aria-label', 'Remove ' + r.kind + ' ' + r.slot);
+          remove.onclick = () => {
+            if (
+              !active &&
+              confirm(
+                'Remove this observation? Keep unsuccessful attempts unless correcting an error or honoring withdrawal.',
+              )
+            ) {
+              entries().splice(i, 1);
+              dirty[mode] = true;
+              render();
+              ready();
+            }
+          };
+          li.append(text, remove);
+          $('log').append(li);
+        });
+        for (const id of ['export', 'summary', 'erase'])
+          $(id).disabled = !!active || !entries().length;
+        ready();
+      }
+      function download(name, data) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([data], { type: 'text/plain' }));
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      }
+      $('export').onclick = () => {
+        download(
+          'aeon-' + mode + '-private.json',
+          JSON.stringify({ schema: 1, mode, records: entries() }, null, 2),
+        );
+        dirty[mode] = false;
+      };
+      $('summary').onclick = () =>
+        download(
+          'aeon-' + mode + '-internal.txt',
+          'AEON · ' + mode.toUpperCase() + ' · INTERNAL ONLY\n\n' + summarize().lines.join('\n'),
+        );
+      $('import').onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file || active) return;
+        const selected = mode;
+        try {
+          if (file.size > 100000) throw Error();
+          const obj = JSON.parse(await file.text());
+          if (
+            mode !== selected ||
+            active ||
+            Object.keys(obj).sort().join() !== 'mode,records,schema' ||
+            obj.schema !== 1 ||
+            obj.mode !== mode ||
+            !Array.isArray(obj.records) ||
+            !obj.records.length ||
+            obj.records.length > 11 ||
+            !obj.records.every(valid)
+          )
+            throw Error();
+          const ids = [...entries(), ...obj.records].map((r) => r.kind + '/' + r.slot);
+          if (new Set(ids).size !== ids.length) throw Error();
+          entries().push(...obj.records);
+          dirty[mode] = true;
+          render();
+          message('Loaded ' + obj.records.length + ' observations. Check the counts.');
+        } catch {
+          message(
+            'File rejected. Use the same mode and check the schema, consent and duplicate codes. No records added.',
+          );
+        }
+      };
+      $('erase').onclick = () => {
+        if (
+          !active &&
+          confirm('Clear all observations in this mode? Saved files remain on disk.')
+        ) {
+          modes[mode] = [];
+          dirty[mode] = false;
+          instructions();
+          render();
+        }
+      };
+      $('start').onclick = start;
+      $('form').onsubmit = finish;
+      $('kind').onchange = instructions;
+      $('slot').onchange = resetConsent;
+      $('agree').onchange = ready;
+      $('cancel').onclick = () => {
+        if (confirm('Discard this session without keeping a record?')) end();
+      };
+      $('help').onclick = () => {
+        if (active) $('help').textContent = 'Record help (' + ++active.assists + ')';
+      };
+      $('wait').onclick = () => {
+        if (!active) return;
+        if (active.waitAt === null) {
+          active.waitAt = now();
+          $('wait').textContent = 'End ledger wait';
+          $('finish').disabled = true;
+        } else {
+          active.waited += now() - active.waitAt;
+          active.waitAt = null;
+          $('wait').textContent = 'Start ledger wait';
+          $('finish').disabled = false;
+        }
+        tick();
+      };
+      window.onbeforeunload = (e) => {
+        if (active || dirty.human || dirty.practice) {
+          e.preventDefault();
+          e.returnValue = true;
+        }
+      };
+      for (const name of ['practice', 'human']) $(name).onclick = () => changeMode(name);
+      setInterval(tick, 500);
+      changeMode('practice');
+    </script>
+  </body>
+</html>

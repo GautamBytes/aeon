@@ -40,19 +40,32 @@ export default function Study() {
         </aside>
         <article>
           <small>Local study</small>
-          <h2>Trial record</h2>
+          <h2>Practice timer</h2>
+          <p>
+            For paired trials and interviews, use the{' '}
+            <a href="/field-kit.html" target="_blank" rel="noreferrer">
+              offline field notebook ↗
+            </a>
+            . It records consent, attempts and outcomes.
+          </p>
           <p>
             Keep results anonymous. Never record a QR, address or name. No responses are uploaded.
           </p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (!start || !consent || wait) return;
               const input = new FormData(e.currentTarget);
+              input.set(
+                'role',
+                (e.currentTarget.elements.namedItem('role') as HTMLSelectElement).value,
+              );
               const elapsed = Math.round((Date.now() - start) / 1000);
               save(
                 JSON.stringify(
                   {
                     ...Object.fromEntries(input),
+                    mode: 'practice',
                     consent,
                     elapsedSeconds: elapsed,
                     ledgerWaitSeconds: Math.round(idle / 1000),
@@ -63,6 +76,7 @@ export default function Study() {
                 ),
               );
               setStart(0);
+              agree(false);
             }}
           >
             <label>
@@ -74,12 +88,12 @@ export default function Study() {
                   disabled={!!start}
                   onChange={(e) => agree(e.target.checked)}
                 />{' '}
-                Participant agrees to anonymous measurement
+                I understand this is a practice run
               </span>
             </label>
             <label>
               Role
-              <select name="role">
+              <select name="role" aria-disabled={!!start} disabled={!!start}>
                 <option>Owner</option>
                 <option>Heir</option>
               </select>
@@ -156,7 +170,7 @@ export default function Study() {
               <pre style={{ whiteSpace: 'pre-wrap' }}>{data}</pre>
               <a
                 href={'data:application/json;charset=utf-8,' + encodeURIComponent(data)}
-                download="anonymous-trial.json"
+                download="aeon-practice-timer.json"
               >
                 Download record
               </a>{' '}

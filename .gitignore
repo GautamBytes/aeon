@@ -28,3 +28,6 @@ output/verification/
 aeon-card-*.json
 aeon-private-backup*.json
 anonymous-trial*.json
+aeon-*-private*.json
+aeon-*-internal*.txt
+aeon-practice-timer*.json

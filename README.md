@@ -8,6 +8,8 @@ What would someone need to collect their share if you stopped checking in? AEON 
 
 **Distribution rule.** Fund through the app before payouts begin. The last valid share receives the full remaining balance, including any late incoming token transfers. See [the financial checks](docs/financial-checks.md). Previous recordings use the former Freighter name. The current client uses Varial.
 
+[Field notebook](apps/web/public/field-kit.html) · [Two-pair study plan](docs/PILOT.md) · [Problem evidence](docs/problem-evidence.md). Use the notebook only for coded notes. The /study timer is practice only.
+
 ## Try it with three browser profiles
 
 Use Node 24 and pnpm 12.29.0. The web walkthrough uses the existing Testnet registry and the included circuit artifacts. It needs network access to Friendbot and Stellar RPC.

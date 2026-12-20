@@ -1,5 +1,9 @@
 # Would a family be able to use this?
 
+## Study status
+
+No human observations have been collected. See the [step-by-step pilot](PILOT.md) and [secondary evidence](problem-evidence.md). The [field notebook](../apps/web/public/field-kit.html) opens in practice mode. Its Human study mode is for real, consented observations. The former /study timer is now practice only.
+
 ## First users
 
 Start with a Stellar wallet user who already holds tokens and wants to designate two people without handing either person a copy of the wallet's recovery phrase. The harder user to serve is the heir. They may have no wallet, limited technical knowledge, and only a piece of paper.
@@ -20,7 +24,7 @@ An owner who misses a check-in can still renew before the first payout. After th
 
 These are proposed gates, separate from automated engineering checks. No human results yet. Obtain consent. Use fictional names, free Testnet tokens and a new browser profile. Never collect a seed, card, recording of a QR code, real address book or asset balance.
 
-1. Interview five people who hold digital assets. Ask what instructions a relative would find today, who holds the backup and what happened the last time they checked it. Ask for a recent example before showing the prototype. Record approaches that already work.
+1. Interview five people who hold digital assets. Ask how they would handle a handoff and what happened the last time they checked it. Do not request identities, backup locations or credentials. Ask for a recent example before showing the prototype. Record approaches that already work.
 2. Give two pairs the task of leaving 60% of 10 test XLM to one person and 40% to another. Provide only the app and a separate profile. Do not coach. Time owner setup, count mistakes and check whether each owner explains what happens if a card is copied.
 3. Hand the heir only their card and app URL. Ask them to collect their share, identify the recipient and find independent evidence of receipt. Record time waiting on the ledger separately. Count any facilitator help as assisted.
 4. Test a missed check-in and ask when the owner loses control. Ask what would make each person decline the product.
@@ -28,8 +32,4 @@ These are proposed gates, separate from automated engineering checks. No human r
 
 Proposed decision rule: both heirs must collect the expected amount unaided, both owners must identify the bearer risk, and no stale allocation may survive edits. If a person cannot explain the trigger, revise the copy and repeat with fresh participants. If interviews show that backup access already solves the problem, reconsider the target user before investing in distribution.
 
-Use [the blank study log](study.csv) for anonymous coded observations. Publish counts including failures and denominators only with permission. Keep the completed log outside source control.
-
-## Local facilitator
-
-Open [the trial form](http://localhost:3000/study) alongside the app. Use a fresh trial per participant. Obtain consent first. Start the clock, mark ledger waits, record each intervention, and record failure or success. Download the resulting anonymous JSON outside the repository and clear it. The form sends no responses to a server. This is a measurement tool, not evidence of demand.
+Use the local [field notebook](../apps/web/public/field-kit.html) to record matched pairs, interviews and engineering feedback. Time each attempt and separate ledger wait from active time. Save the private file after each observation. Do not publish results without consent or quietly replace a failure with a later success. The original CSV is a historical blank template, not an import format for this study.

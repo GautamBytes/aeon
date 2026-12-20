@@ -27,3 +27,6 @@ Run `AEON_PORT=3000 node scripts/visual.mjs` against a running local production 
 ## Cross-browser audit
 
 Run `pnpm exec playwright install firefox webkit` and use installed Chrome or set AEON_CHANNEL=chromium after installing Playwright Chromium. With the production server already running, use `AEON_PORT=3000 pnpm verify:compat`. The helper checks nine views per engine with axe-core. It injects a read failure in the lab and simulates a dropped deposit confirmation at a local API boundary. No funds are sent. Keep the per-engine JSON files. A passing WebKit run is separate from native Safari verification.
+
+## Field notebook
+Run `AEON_CHANNEL=chrome node scripts/study-check.mjs` at the project root with Playwright Firefox and WebKit installed. This runs synthetic local form checks, including an isolated in-memory consent branch. The only exported test file is practice mode and is discarded at browser teardown. No study counts or participants are produced. See [field notebook](features/study.md).

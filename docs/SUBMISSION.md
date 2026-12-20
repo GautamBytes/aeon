@@ -10,6 +10,10 @@ An owner can allocate two shares before the recipients choose accounts. The publ
 
 Other projects also describe timed inheritance, including [Lattice Will](https://github.com/Afar88/lattice-will) and [Lifeboat](https://github.com/dotandev/lifeboat). The differentiator we can show is the complete recovery sequence with [verifiable receipts](RESULTS.md). These rehearsals used synthetic accounts. The next market test is whether a relative can do this without assistance and whether a wallet team will support it.
 
+## Market evidence and open question
+
+[Prior research and public examples](problem-evidence.md) motivate testing a private, printable handoff. The key comparison is whether it works better for the family than an existing backup or a trusted helper. No participant outcomes, testimonials or wallet partnerships are claimed.
+
 ## The demonstration
 
 1. Open the owner view on localhost. Start a one-minute Testnet vault and deposit 10 test XLM. Explain that Friendbot supplies free test tokens.
