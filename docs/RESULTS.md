@@ -2,7 +2,16 @@
 
 [Interactive replay](https://gautambytes.github.io/aeon/#replay) · [Captioned film](https://gautambytes.github.io/aeon/AEON-film.mp4) · [Saved receipts](evidence/receipts.json)
 
-## Main rehearsal
+## Storage renewals on 20 December 2026
+
+Both CLI demonstration vaults retained their configurations and balances. These limits are ledger numbers. The calendar estimate at renewal was 19 January 2027. Check again with `pnpm storage:status`. Testnet resets can erase deployment state.
+
+- [Original vault renewal](https://horizon-testnet.stellar.org/transactions/c254b2d6c82125e7441a87639eeb17a9f4381119ec1f126b46c2278e8e503b4b) · `CCHSWFAMDAV4DEBYGLFMMJXLTEGOUHXM4LJFGUC53L6ANO5FNJ7LHUNI` · live through ledger 6,869,679.
+- [Updated vault renewal](https://horizon-testnet.stellar.org/transactions/12b8a28791a6bec66837a665061412b1885e621611c08cb49e4716c539f4d091) · `CAAZWSHF46SWY7FEVAJDLLSWFO376EG5KBG3OAQHN3LG6RU5JMKLQOW2` · live through ledger 6,869,681.
+
+[Protected shutdown trial](PROTECTION.md) · [Competing claims and late transfers](financial-checks.md)
+
+## Original main rehearsal
 
 The owner created `CA3PHIWILGTAYQDK5O7RHLXS4MVSSBDJKPMGPGJUBNIMY2YY4R3RGZWF`, deposited 10 test XLM, sealed a 60/40 plan and refreshed the page. The same session regained control and imported the private card backup. A virtual WebAuthn credential authorized a local wallet check-in. Another browser profile loaded the QR, the independent CLI verified membership while locked, and the browser simulated the payout after unlock. Horizon confirmed separate 6 and 4 test XLM credits. The owner saw 100% claimed and a zero balance. The first credential could not be reused.
 

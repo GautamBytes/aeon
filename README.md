@@ -1,6 +1,6 @@
 # AEON | Rehearse a digital inheritance on Stellar
 
-[Watch the 2:56 film and inspect the transactions](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf) · [Testnet evidence](docs/RESULTS.md)
+[Try the browser demo](https://gautambytes.github.io/aeon/try.html) · [Open the recovery kit](https://gautambytes.github.io/aeon/recover.html) · [Watch the 2:56 film](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf) · [Testnet evidence](docs/RESULTS.md)
 
 What would someone need to collect their share if you stopped checking in? AEON lets an owner deposit test XLM and issue a private card to each heir. A second browser can read one card, check the sealed plan and receive that share after inactivity. The owner never gives the heir their account secret.
 
@@ -14,7 +14,7 @@ What would someone need to collect their share if you stopped checking in? AEON 
 
 ## Protect a card or backup
 
-Use [the protected handoff guide](docs/PROTECTION.md) for encrypted QR and JSON exports, separate unlock codes, optional key files, owner backup rehearsal and credential replacement. Check the owner dashboard or run `pnpm storage:status` to inspect storage lifetimes. The earlier public film shows plain cards.
+Use [the protected handoff guide](docs/PROTECTION.md) for encrypted QR and JSON exports, separate unlock codes, optional key files, owner backup rehearsal and credential replacement. Check the owner dashboard or run `pnpm storage:status` to inspect storage lifetimes. The film follows the original plain-card example and a separate encrypted recovery trial.
 
 ## Try the standalone handoff
 
@@ -24,7 +24,7 @@ No Next.js service is needed for this version. The browser connects to Stellar f
 
 ### What if the app is gone?
 
-Save the [standalone recovery file](http://localhost:3000/portable/recover.html) before going offline, or copy `apps/web/public/portable/recover.html` after building. Save one unclaimed JSON card separately. Close the app, stop the server, then open the recovery file directly. No AEON service is involved. See [the recovery guide](docs/RECOVERY.md) for trust boundaries and the CLI.
+Save the [standalone recovery file](https://gautambytes.github.io/aeon/recover.html) before going offline, or copy `apps/web/public/portable/recover.html` after building. Save one unclaimed JSON card separately. Close the app, stop the server, then open the recovery file directly. No AEON service is involved. See [the recovery guide](docs/RECOVERY.md) for trust boundaries and the CLI.
 
 ## How to run the demo
 
@@ -78,7 +78,7 @@ pnpm --filter @aeon/web start
 
 ## Live Stellar Protocol 30 Testnet Deployment
 
-This local revision uses a separate verification registry. The film and earlier browser receipts refer to the original deployment. The current CLI deployment recorded **five WASM builds** and **15 lifecycle receipts** on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
+The original 60/40 rehearsal and the updated protected handoff used separate registries. See [both renewal receipts](docs/RESULTS.md) and [the protected recovery trial](docs/PROTECTION.md). The current CLI deployment recorded **five WASM builds** and **15 lifecycle receipts** on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
 
 | Contract | Testnet Contract ID | Compiled WASM SHA-256 |
 | --- | --- | --- |
@@ -180,12 +180,12 @@ aeon/
 
 ---
 
-## Honest Disclosure: What Is Live Today vs. Simulated / Future Scope
+## Testnet scope and limitations
 
 | Component | Status Today | Notes / Mainnet Path |
 | --- | --- | --- |
 | Soroban Contracts (`AeonVault` V1/V2, `AeonRegistry`, `Groth16Verifier`) | **Live on Stellar Protocol 30 Testnet** | Full `CAP-85`, `CAP-86`, `CAP-87`, `secp256r1`, and `BN254` execution verified on-chain. Requires formal external audit before Mainnet. |
-| Yield Integration (`AeonYieldPool`) | **Blend v2.1-compatible ABI pool on Testnet** | Implements exact Blend v2.1 `submit(from, spender, to, Vec<Request>)` ABI (`0 = Supply`, `1 = Withdraw`) with real accrued yield & automatic unwind on `claim_estate`. Point `set_yield_adapter` to an audited Blend v2.1 Mainnet pool in production. |
+| Yield Integration (`AeonYieldPool`) | **Blend v2.1-compatible ABI pool on Testnet** | Implements exact Blend v2.1 `submit(from, spender, to, Vec<Request>)` ABI (`0 = Supply`, `1 = Withdraw`) with a prefunded test reserve and automatic unwind on `claim_estate`. Point `set_yield_adapter` to an audited Blend v2.1 Mainnet pool in production. |
 | Groth16 Trusted Setup (`aeon_heir_final.zkey`) | **Local deterministic dev Powers-of-Tau** | Sufficient for Testnet verification and reproducibility. Production deployment requires a multi-party ceremony (Perpetual Powers of Tau + circuit-specific Phase 2). |
 | Outer Stellar Transaction Envelope | **Classic Ed25519 fee-payer envelope** | Soroban verifies the heir's `ML-DSA-65` (`CAP-87`) signature inside `claim_estate`, binding `(vault, recipient, nullifier, share_bps)`. The outer transaction fee-payer uses standard Stellar Ed25519 accounts until native protocol-level PQ accounts exist; any relayer can submit the outer tx without being able to redirect funds. |
 | `CAP-88` Sub-Second `closeTimeMs` | **Off-chain ledger header XDR telemetry** | Soroban `env.ledger().timestamp()` exposes whole seconds (`closeTimeMs / 1000`). On-chain inactivity timers operate in whole seconds; `closeTimeMs` is read off-chain from ledger headers for audit receipts. |

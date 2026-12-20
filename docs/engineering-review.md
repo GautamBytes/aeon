@@ -10,7 +10,7 @@ The Testnet demonstration is reproducible on this machine. The receipts back up 
 
 | Priority | Finding | Action and remaining risk |
 |---|---|---|
-| Before real use | The final claimant receives the entire remaining balance, including incoming transfers made directly after the first claim. | Both Rust versions reproduce it. UI and submission notes explain it. Select a late-funds policy and test migration before a real launch. No new code was deployed. |
+| Resolved in the updated vaults | The original last claimant could receive a direct transfer made after payouts began. | Both updated vaults now separate late funds. See [the live settlement test](financial-checks.md). Earlier deployed contracts retain their prior behavior. |
 | Before submission | Several README transaction labels, the fee, ledger, commitment and payout were stale. | Rebuilt the receipt table from the saved deployment. The clean build now checks seven labels and all listed contract addresses. The two-heir trial and separate CLI demo have different amounts. |
 | Before submission | A dropped deposit confirmation left the user free to retry without checking the balance. The lab lacked initial-load recovery. | Added a ledger check before deposit, a separate read-only reconciliation button and a retry after a snapshot failure. Tested one missing response in each engine. A temporarily stale ledger is still possible. Never blindly repeat a transaction. |
 | Before submission | The interval warning described immediate eligibility. | Both contract versions restart time on an interval change. The dashboard distinguishes that from reducing grace or revoking a hold. |

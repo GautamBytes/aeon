@@ -28,6 +28,8 @@ The film *In the top drawer* uses synthetic narration from [Kokoro-82M](https://
 
 ## Portable browser files
 
-The generated local HTML includes snarkjs 0.7.6 and the Circom witness WASM. Keep the [GPL-3.0 text](third-party/GPL-3.0.txt), corresponding source, dependency notices, lockfile and build script with any distribution. The browser implementation uses [poseidon-lite 0.3.0](https://www.npmjs.com/package/poseidon-lite/v/0.3.0) under MIT. The locally compiled files have not been published.
+The generated local HTML includes snarkjs 0.7.6 and the Circom witness WASM. Keep the [GPL-3.0 text](third-party/GPL-3.0.txt), corresponding source, dependency notices, lockfile and build script with any distribution. The browser implementation uses [poseidon-lite 0.3.0](https://www.npmjs.com/package/poseidon-lite/v/0.3.0) under MIT. The hosted HTML files are built from this source with `pnpm portable`.
 
 Card and backup protection use [jose 6.3.1](https://github.com/panva/jose) under the [MIT license](third-party/jose-LICENSE.md).
+
+The [portable build notices](third-party/PORTABLE-NOTICES.txt) list the software and fonts included in the two browser files. Download the corresponding [snarkjs 0.7.6 source](https://gautambytes.github.io/aeon/snarkjs-source.zip) alongside the AEON source.

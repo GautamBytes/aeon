@@ -1,38 +1,31 @@
 # AEON | Stellar Hacks Full Orbit
 
-[Watch the 2:56 film and inspect the transactions](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf) · [Testnet evidence](RESULTS.md)
+## Could your family follow the instructions without you?
 
-## Short description
+Imagine leaving two envelopes in a drawer. One for each of your children. Neither has a wallet yet. How do you know the instructions will work while they can still call you?
 
-Give each beneficiary a private card instead of a wallet recovery phrase. A Stellar vault holds test XLM and a commitment to the split. The owner can restart a timer by checking in. After inactivity, each heir can prove their share and collect it from another browser.
+I built AEON so a family can rehearse that handoff on Stellar Testnet. An owner sets a waiting period and a split. Each heir gets a private card and can choose a receiving account later. Nobody needs the owner’s recovery phrase.
 
-## Who it helps
+**[Try AEON in your browser](https://gautambytes.github.io/aeon/try.html)** · [Watch the 2:56 film](https://gautambytes.github.io/aeon/) · [Pitch deck](https://gautambytes.github.io/aeon/AEON-pitch.pdf)
 
-A Stellar holder may want to leave different amounts to relatives who do not have wallets yet. Each can receive a private card before choosing a destination account. AEON makes this handoff testable while the owner can still correct mistakes. An optional wallet integration could bring that rehearsal into an existing recovery flow.
+Choose the offline simulation for a quick tour. For real Testnet transactions, select Protect these cards and run the live example. It creates disposable accounts and uses free test XLM. Keep each unlock code apart from its card.
 
-[Published research](problem-evidence.md) supports investigating the problem. Our evidence is a working Testnet demonstration. We make no claims about adoption, partnerships or willingness to pay.
+## We closed the server before either heir claimed
 
-## What to show
+We saved two encrypted cards, separate codes and key files, and the [standalone recovery kit](https://gautambytes.github.io/aeon/recover.html). Then we closed the original browser and stopped the server. Each new browser checked its own card offline before connecting directly to Stellar.
 
-Other projects such as [Lattice Will](https://github.com/Afar88/lattice-will) and [Lifeboat](https://github.com/dotandev/lifeboat) also use timed inheritance. Show two separate [ledger credits](RESULTS.md), replacement of a card, and [recovery after a server restart](DEVICE-TESTS.md). Explain that a copied card is a bearer credential.
+- Chrome recovered [5.5 XLM from a JSON card](https://horizon-testnet.stellar.org/transactions/27559f3ea035069c207fe5ba82b0f9e6e08ce6d6e141ba1c1a24fe69ad3b4b14/effects).
+- A fresh session refused the spent card. Firefox recovered [4.5 XLM from a QR image](https://horizon-testnet.stellar.org/transactions/bb45f4bb323099d4d8092d75845f5c6d4f8ad978a0943e663c24f1249fb876b1/effects) to a separately funded address.
+- The vault ended at zero. This was a separate trial from the [60/40 handoff in the film](https://gautambytes.github.io/aeon/#replay).
 
-## The demonstration
+## How Stellar enforces the split
 
-1. Open the owner view on localhost. Start a one-minute Testnet vault and deposit 10 test XLM. Explain that Friendbot supplies free test tokens.
-2. Add fictional beneficiaries at 60% and 40%. Edit a split to show why a stale card cannot be issued. Restore the split, seal the commitment and save one card privately.
-3. Enable a passkey and check in. The browser verifies user presence with the local service, which signs the owner transaction. Show its hash and the restarted timer.
-4. Open an independent browser profile. Load the first card and show the remaining wait. Keep the QR and JSON off camera. Explain that possession grants access, so copies matter.
-5. Claim 6 test XLM after expiry. Open the transaction on Horizon and inspect the account credit. Try the same card again and refresh the owner view. Then claim the second card in a third profile. Confirm a 4 XLM credit and a zero vault balance.
-6. Show the evidence lab separately. The baseline CLI run includes a governed vault upgrade, a software P-256 heartbeat and the unwind of a Blend-compatible test pool. The interactive browser run uses the upgraded registry and a plain test XLM deposit.
+A Rust Soroban vault stores a commitment to the allocation. A Circom Groth16 proof establishes one share without listing the other heirs. An ML-DSA-65 signature binds that claim to its destination. The contract marks the claim spent as it pays. The receiving address and amount become public at payout. The outer transaction uses a standard Stellar signature.
 
-## Recovery and continuity
+An owner check-in resets the timer. A guardian can delay opening without redirecting funds. Before the first payment, the owner can replace lost cards. The first payout fixes the distribution balance. In a [separate settlement test](https://github.com/GautamBytes/aeon/blob/main/docs/financial-checks.md), two transactions competed for one share. Only one paid. A late transfer stayed separate until all heirs were paid.
 
-Reload the owner dashboard and import a private backup. The status is read from the ledger. A lost card can be replaced by rotating the full plan before the first payment. A designated guardian can delay the opening but cannot redirect value. Our independent recovery tool can verify a card, estimate its payout and submit from the command line without a running web server.
+## Reproduce the full owner flow
 
-## Why Stellar
+[Clone the project and follow the setup guide](https://github.com/GautamBytes/aeon#how-to-run-the-demo). With Node 24 and pnpm 12.29.0, run `pnpm install --frozen-lockfile`, then `pnpm web:build`. Start with `pnpm --filter @aeon/web start` and open localhost:3000. Try the [encrypted backup rehearsal and storage checks](https://github.com/GautamBytes/aeon/blob/main/docs/PROTECTION.md). Keep the signing service local.
 
-Soroban checks a Groth16 membership proof against the sealed allocation, verifies a recipient-bound ML-DSA-65 signature and marks a share spent in the payout transaction. Only the root is required to seal the split. The recipient and claimed share become public when paid. The browser keeps card signing seeds local. A trusted local prover still processes private witness inputs. The protocol's outer account signatures remain standard Stellar signatures.
-
-## Important limits
-
-Only use the deposit flow. In the original demonstration, the final claimant received the entire balance. In the updated vault, direct transfers after the first claim are excluded from payouts and recoverable by the owner after settlement. The CLI can operate independently of the website but still requires the project, a private credential, an active Testnet destination and the network. The disposable signer is a local demonstration. The current extension integration is Varial, formerly Freighter. A separate [extension verification](devices/VARIAL.md) confirmed five signed owner operations including a check-in after reconnecting. The extension trial used a separate disposable wallet. The film combines an imagined family story with recorded Testnet trials.
+I built the contracts, circuit, SDK, CLI and browser tools during Full Orbit. The family is fictional and the trials used automated profiles. Plain cards are bearer credentials. The owner backup and its passphrase together expose every share. Live recovery still depends on Testnet availability, funded accounts and maintained storage. Inactivity cannot prove death. AEON is an unaudited prototype and does not create a legal will.
