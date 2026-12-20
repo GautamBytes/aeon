@@ -111,7 +111,24 @@ async function runLive() {
   await owner.getByLabel('Share %').first().fill('60');
   await action(owner, /Prepare cards/, /Seal on Testnet/);
   await shot(owner, 'allocation');
+  let seals = 0;
+  if (process.argv.includes('--drop-seal')) {
+    await owner.route('**/api/estate', async route => {
+      if (route.request().postDataJSON().action !== 'seal') return route.continue();
+      assert.equal(++seals, 1);
+      const response = await route.fetch({ timeout: 100000 });
+      assert.ok(response.ok());
+      const { hash } = await response.json();
+      assert.match(hash, /^[a-f0-9]{64}$/);
+      receipts.push(hash);
+      await route.abort('connectionreset');
+    });
+  }
   await action(owner, /Seal on Testnet/, /Enable passkey/);
+  if (process.argv.includes('--drop-seal')) {
+    assert.equal(seals, 1);
+    console.log('Recovered the sealed root after losing the response. One seal sent.');
+  }
   const backup = decodeURIComponent(
     (await owner.getByRole('link', { name: 'Save private backup' }).getAttribute('href')).split(
       ',',

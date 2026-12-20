@@ -845,10 +845,15 @@ fn financial_check_direct_token_transfer_after_snapshot() {
     client.seal_beneficiaries(&root);
     env.ledger().with_mut(|l| l.timestamp += 60);
 
-    for (index, amount) in [(0, 6_000), (1, 2_500), (2, 11_500)] {
+    for (index, amount) in [(0, 6_000), (1, 2_500), (2, 1_500)] {
         if index == 1 {
             // A token transfer is distinct from the vault's now-closed deposit method.
             token.transfer(&owner, &vault, &10_000);
+            assert_eq!(
+                client.try_recover_surplus(),
+                Err(Ok(VaultError::SettlementIncomplete))
+            );
+            assert_eq!(client.get_config().remaining_snapshot, Some(4_000));
         }
         let heir = &fx.heirs[index];
         let recipient = Address::generate(&env);
@@ -862,5 +867,196 @@ fn financial_check_direct_token_transfer_after_snapshot() {
         assert_eq!(token.balance(&recipient), amount);
         assert_eq!(client.get_config().unlocked_snapshot_balance, 10_000);
     }
+    assert_eq!(client.get_config().remaining_snapshot, Some(0));
+    assert_eq!(token.balance(&vault), 10_000);
+    env.mock_auths(&[]);
+    assert!(client.try_recover_surplus().is_err());
+    assert_eq!(token.balance(&vault), 10_000);
+    env.mock_all_auths();
+    assert_eq!(client.recover_surplus(), 10_000);
+    assert_eq!(env.auths()[0].0, owner);
+    assert_eq!(token.balance(&owner), 10_000);
+    assert_eq!(client.recover_surplus(), 0);
+    token.transfer(&owner, &vault, &7);
+    assert_eq!(client.recover_surplus(), 7);
     assert_eq!(token.balance(&vault), 0);
+}
+
+#[test]
+fn financial_check_random_splits_conserve_snapshot_including_dust() {
+    let env = Env::default();
+    let (client, ..) = setup_vault(&env, 60, None);
+    let original = client.get_config();
+    let mut state = 0x5ae0_3616_1234_5678u64;
+    let mut next = || {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        state >> 16
+    };
+    for _ in 0..10_000 {
+        let mut cfg = original.clone();
+        let amount = 10_000 + i128::from(next());
+        let count = 1 + (next() % 16) as u32;
+        cfg.unlocked_snapshot_balance = amount;
+        let mut available = amount;
+        let mut surplus = 0;
+        for left in (0..count).rev() {
+            if cfg.claimed_bps > 0 {
+                surplus += i128::from(next());
+            }
+            let unclaimed = MAX_BPS - cfg.claimed_bps;
+            let share = if left == 0 {
+                unclaimed
+            } else {
+                1 + next() as u32 % (unclaimed - left)
+            };
+            let expected = if left == 0 {
+                available
+            } else {
+                amount * i128::from(share) / 10_000
+            };
+            let paid = cfg
+                .settle_share(share, cfg.claimed_bps + share, available + surplus)
+                .unwrap();
+            assert_eq!(paid, expected);
+            assert!(paid > 0);
+            available -= paid;
+            assert_eq!(cfg.remaining_snapshot, Some(available));
+        }
+        assert_eq!(cfg.claimed_bps, 10_000);
+        assert_eq!(available, 0);
+    }
+}
+
+#[test]
+fn financial_check_large_short_and_legacy_balances() {
+    let env = Env::default();
+    let (client, ..) = setup_vault(&env, 60, None);
+    let mut cfg = client.get_config();
+    cfg.unlocked_snapshot_balance = i128::MAX;
+    assert_eq!(cfg.settle_share(5_000, 5_000, i128::MAX), Ok(i128::MAX / 2));
+    let left = i128::MAX / 2 + 1;
+    assert_eq!(
+        cfg.settle_share(5_000, 10_000, left - 1),
+        Err(VaultError::InsufficientVaultBalance)
+    );
+    assert_eq!(cfg.remaining_snapshot, Some(left));
+    assert_eq!(cfg.settle_share(5_000, 10_000, left), Ok(left));
+
+    cfg.claimed_bps = 8_500;
+    cfg.unlocked_snapshot_balance = 10_003;
+    cfg.remaining_snapshot = None;
+    assert_eq!(cfg.settle_share(1_500, 10_000, 11_502), Ok(1_500));
+}
+
+#[test]
+fn financial_check_competing_claims_and_storage_renewal() {
+    use soroban_sdk::testutils::storage::{Instance, Persistent};
+    let env = Env::default();
+    let (client, vault, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+    admin.mint(&owner, &10_003);
+    client.deposit(&owner, &10_003);
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let heir = &fx.heirs[0];
+    let n = decode_32(&env, &heir.nullifier_hex);
+    let proof = heir_proof(&env, heir);
+    let first = Address::generate(&env);
+    let other = Address::generate(&env);
+    let bps = heir.share_bps;
+    let (pk, a) = heir_sign_claim(&env, &client, heir, &first, &n, bps);
+    let (_, b) = heir_sign_claim(&env, &client, heir, &other, &n, bps);
+    let (_, self_payment) = heir_sign_claim(&env, &client, heir, &vault, &n, bps);
+    assert_eq!(
+        client.try_claim_estate(&vault, &bps, &n, &pk, &self_payment, &proof),
+        Err(Ok(VaultError::InvalidAmount))
+    );
+    assert!(!client.is_nullifier_spent(&n));
+    assert_eq!(
+        client.claim_estate(&first, &bps, &n, &pk, &a, &proof),
+        6_001
+    );
+    let replay = || {
+        assert_eq!(
+            client.try_claim_estate(&other, &bps, &n, &pk, &b, &proof),
+            Err(Ok(VaultError::NullifierAlreadySpent))
+        );
+        assert_eq!(client.get_config().remaining_snapshot, Some(4_002));
+    };
+    replay();
+    assert_eq!(token.balance(&other), 0);
+    assert_eq!(token.balance(&first), 6_001);
+    let (ttl, spent) = env.as_contract(&vault, || {
+        (
+            env.storage().instance().get_ttl(),
+            env.storage()
+                .persistent()
+                .get_ttl(&DataKey::Nullifier(n.clone())),
+        )
+    });
+    let advance = ttl.min(spent) - 1;
+    env.ledger().with_mut(|l| {
+        l.sequence_number += advance;
+        l.timestamp += u64::from(advance) * 5;
+    });
+    client.renew_ttl();
+    assert!(env.as_contract(&vault, || env.storage().instance().get_ttl()) > 1);
+    replay();
+    assert_eq!(advance + 1, spent);
+    env.ledger().with_mut(|l| {
+        l.sequence_number += 2;
+        l.timestamp += 10;
+    });
+    assert!(client.is_nullifier_spent(&n));
+    let restored = env.as_contract(&vault, || {
+        env.storage()
+            .persistent()
+            .get_ttl(&DataKey::Nullifier(n.clone()))
+    });
+    assert!(restored > 0);
+    replay();
+}
+
+#[test]
+fn financial_check_upgrade_without_remaining_snapshot() {
+    use soroban_sdk::{Map, Val};
+    for upgrade_at in [0, 1] {
+        let env = Env::default();
+        let (client, vault, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+        admin.mint(&owner, &20_003);
+        client.deposit(&owner, &10_003);
+        client.seal_beneficiaries(&root);
+        env.ledger().with_mut(|l| l.timestamp += 60);
+        for (index, heir) in fx.heirs.iter().enumerate() {
+            if index == upgrade_at {
+                let mut legacy = client.get_config();
+                legacy.remaining_snapshot = None;
+                env.as_contract(&vault, || {
+                    let store = env.storage().instance();
+                    let mut fields: Map<Symbol, Val> = store.get(&DataKey::Config).unwrap();
+                    fields
+                        .remove(Symbol::new(&env, "remaining_snapshot"))
+                        .unwrap();
+                    store.set(&DataKey::Config, &fields);
+                });
+                assert_eq!(client.get_config(), legacy);
+            }
+            if index == 1 {
+                token.transfer(&owner, &vault, &10_000);
+            }
+            let recipient = Address::generate(&env);
+            let n = decode_32(&env, &heir.nullifier_hex);
+            let (pk, sig) = heir_sign_claim(&env, &client, heir, &recipient, &n, heir.share_bps);
+            let proof = heir_proof(&env, heir);
+            let expected = [6_001, 2_500, if upgrade_at == 0 { 1_502 } else { 1_500 }][index];
+            assert_eq!(
+                client.claim_estate(&recipient, &heir.share_bps, &n, &pk, &sig, &proof),
+                expected
+            );
+            assert_eq!(token.balance(&recipient), expected);
+        }
+        assert_eq!(
+            client.recover_surplus(),
+            if upgrade_at == 0 { 10_000 } else { 10_002 }
+        );
+    }
 }

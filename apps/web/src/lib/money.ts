@@ -8,9 +8,11 @@ export function payable(value: string) {
   const n = stroops(value);
   return n >= 10000n && n <= 1000000000n;
 }
-export function preview(s: { balance: string; snapshot: string; claimedBps: number }, bps: number) {
+export function preview(s: { balance: string; snapshot: string; claimedBps: number; remainingSnapshot?: string | null }, bps: number) {
   const base = stroops(s.claimedBps ? s.snapshot : s.balance);
-  const amount = s.claimedBps + bps === 10000 ? stroops(s.balance) : (base * BigInt(bps)) / 10000n;
+  let amount = (base * BigInt(bps)) / 10000n;
+  if (s.claimedBps && s.claimedBps + bps === 10000 && s.remainingSnapshot !== null)
+    amount = stroops(s.remainingSnapshot ?? s.balance);
   return (String(amount / 10000000n) + '.' + String(amount % 10000000n).padStart(7, '0')).replace(
     /\.?0+$/,
     '',

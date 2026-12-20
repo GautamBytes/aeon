@@ -24,3 +24,10 @@ test('direct transfers after opening affect only the final share', () => {
   assert.equal(preview(state, 2500), '0.00025');
   assert.equal(preview({ ...state, balance: '0.00115', claimedBps: 8500 }, 1500), '0.00115');
 });
+
+test('snapshot reserve excludes late transfers and includes the rounding remainder', () => {
+  const state = { balance: '0.0011501', snapshot: '0.0010001', claimedBps: 8500, remainingSnapshot: '0.0001501' };
+  assert.equal(preview(state, 1500), '0.0001501');
+  assert.equal(preview({ ...state, remainingSnapshot: null }, 1500), '0.00015');
+  assert.equal(preview({ ...state, claimedBps: 0 }, 10000), '0.0011501');
+});

@@ -33,6 +33,8 @@ import {
   signClaimWithSeal,
   signPasskeyDigest,
   simulateRead,
+  retryRpcRead,
+  submitAndConfirm,
   stringScVal,
   terminateProver,
   u32ScVal,
@@ -57,7 +59,7 @@ async function deployContractFromWasmHash(
   wasmHashHex: string,
   ctorArgs: xdr.ScVal[],
 ): Promise<{ contractId: string; hash: string; ledger: number }> {
-  const account = await server.getAccount(signer.publicKey());
+  const account = await retryRpcRead(() => server.getAccount(signer.publicKey()));
   const salt = randomBytes(32);
   const tx = new TransactionBuilder(account, {
     fee: '1000000',
@@ -74,25 +76,11 @@ async function deployContractFromWasmHash(
     .setTimeout(120)
     .build();
 
-  const prepared = await server.prepareTransaction(tx);
+  const prepared = await retryRpcRead(() => server.prepareTransaction(tx));
   prepared.sign(signer);
-  const sent = await server.sendTransaction(prepared);
-  if (sent.status === 'ERROR') {
-    throw new Error(`deployContract ERROR: ${JSON.stringify(sent.errorResult)}`);
-  }
-
-  for (let i = 0; i < 40; i++) {
-    await sleep(1500);
-    const st = await server.getTransaction(sent.hash);
-    if (st.status === SorobanRpc.Api.GetTransactionStatus.SUCCESS) {
-      const contractId = String(scValToNative(st.returnValue!));
-      return { contractId, hash: sent.hash, ledger: st.ledger };
-    }
-    if (st.status === SorobanRpc.Api.GetTransactionStatus.FAILED) {
-      throw new Error(`deployContract FAILED: ${sent.hash}`);
-    }
-  }
-  throw new Error(`Timed out waiting for contract deploy ${sent.hash}`);
+  const receipt = await submitAndConfirm(server, prepared);
+  const contractId = String(scValToNative(receipt.returnValue!));
+  return { contractId, hash: receipt.txHash, ledger: receipt.ledger };
 }
 
 async function main() {

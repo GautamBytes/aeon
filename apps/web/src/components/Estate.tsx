@@ -260,13 +260,24 @@ export function Estate() {
   }
   async function seal() {
     if (!plan) return;
-    const { hash } = await request<Receipt>('seal', {
-      vault,
-      root: plan.root,
-      previousRoot: state?.root || '',
-      shares: shares.map((h) => h.shareBps),
-    });
-    record(replacing ? 'Cards replaced' : 'Shares sealed', hash);
+    try {
+      const { hash } = await request<Receipt>('seal', {
+        vault,
+        root: plan.root,
+        previousRoot: state?.root || '',
+        shares: shares.map((h) => h.shareBps),
+      });
+      record(replacing ? 'Cards replaced' : 'Shares sealed', hash);
+    } catch (error) {
+      // A lost HTTP acknowledgement may follow a successful on-chain seal.
+      const confirmed = await request<Status>('status', { vault }).catch(() => null);
+      if (confirmed?.root !== plan.root || confirmed.owner !== account) throw error;
+      setState(confirmed);
+      setReplacing(false);
+      setPrevious(undefined);
+      setSealed(true);
+      return;
+    }
     setReplacing(false);
     setPrevious(undefined);
     setSealed(true);
@@ -399,6 +410,8 @@ export function Estate() {
       {error && (
         <p role="alert" className={s.error}>
           {error}
+          {error.match(/\b[a-f0-9]{64}\b/)?.map(hash =>
+            <a key={hash} href={txUrl(hash)} target="_blank" rel="noreferrer"> Check this transaction on Testnet ↗</a>)}
         </p>
       )}
     </>
@@ -829,7 +842,7 @@ export function Estate() {
                               </p>
                             ))}
                           <p>
-                            The last claim receives the full remaining balance. Do not send tokens
+                            The first claim fixes the payout balance. Do not send tokens
                             directly to this address after payouts start. Save the private backup
                             before sealing if you need to restore printable cards. Anyone holding
                             this file controls every share.

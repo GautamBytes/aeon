@@ -63,7 +63,7 @@ The P-256 method below is demonstrated by the CLI. There is no external audit, r
 
 ## Current Testnet boundaries
 
-The new deployment refuses the first claim if the total estate is below 10,000 stroops. It also refuses any zero payout. Each non-final claim rounds down against the opening balance. The final claim receives the remaining amount. The legacy deployment has its earlier rules. An SDK update does not retroactively change deployed contracts.
+The new deployment refuses the first claim if the total estate is below 10,000 stroops. It also refuses any zero payout. Each non-final claim rounds down against the opening balance. The final claim receives the unpaid snapshot, including rounding. Later direct transfers are recoverable only by the owner after all claims. A mid-distribution upgrade without a reserve pays floor shares and returns untracked residue with the surplus. The legacy deployment has its earlier rules. An SDK update does not retroactively change deployed contracts.
 
 A private backup is unencrypted and contains all beneficiary credentials. Anyone with the file can attempt every claim. Keep it offline and give each heir only their own card. Browser storage remembers public IDs, receipt hashes and action labels. Replacing shares rotates every credential. Verify the replacement on-chain before distributing new cards. A first successful claim locks the plan. A guardian can only defer an opening for up to seven days per owner cycle. The hold extends the existing deadline and is not a promise of seven days from the request.
 

@@ -8,7 +8,7 @@ What would someone need to collect their share if you stopped checking in? AEON 
 
 [Competitive field](docs/stellar-field.md) · [Market landscape](docs/market-landscape.md) · [Commercial plan](docs/commercial-plan.md) · [Pilot calculator](docs/pilot.html) · [Engineering review](docs/engineering-review.md)
 
-**Distribution rule.** Fund through the app before payouts begin. The last valid share receives the full remaining balance, including any late incoming token transfers. See [the financial checks](docs/financial-checks.md). Previous recordings use the former Freighter name. The current client uses Varial.
+**Distribution rule.** Fund through the app before payouts begin. The first payout freezes the allocation balance. The final heir receives the unpaid part of that snapshot, including rounding. Only the owner can recover later direct transfers after all shares settle. Earlier deployed vaults retain the old final-balance rule. See [the financial checks](docs/financial-checks.md). Previous recordings use the former Freighter name. The current client uses Varial.
 
 [Field notebook](apps/web/public/field-kit.html) · [Two-pair study plan](docs/PILOT.md) · [Problem evidence](docs/problem-evidence.md). Use the notebook only for coded notes. The /study timer is practice only.
 
@@ -64,27 +64,27 @@ pnpm --filter @aeon/web start
 
 ## Live Stellar Protocol 30 Testnet Deployment
 
-The baseline CLI deployment recorded **five WASM builds** and **15 lifecycle receipts** on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
+This local revision uses a separate verification registry. The film and earlier browser receipts refer to the original deployment. The current CLI deployment recorded **five WASM builds** and **15 lifecycle receipts** on **Stellar Protocol 30 Testnet** (`https://soroban-testnet.stellar.org`). Full machine-readable receipts are stored in [`deployments/testnet-latest.json`](./deployments/testnet-latest.json).
 
 | Contract | Testnet Contract ID | Compiled WASM SHA-256 |
 | --- | --- | --- |
-| **AeonRegistry** (`CAP-85`) | [`CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP`](https://stellar.expert/explorer/testnet/contract/CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP) | `f8101bd5932aa40ae4cc0c6a2bfb7f778b12567df9a205f79042f54e101b2daf` |
-| **AeonVault** (`ExternalRef`, live V1 → V2) | [`CCHSWFAMDAV4DEBYGLFMMJXLTEGOUHXM4LJFGUC53L6ANO5FNJ7LHUNI`](https://stellar.expert/explorer/testnet/contract/CCHSWFAMDAV4DEBYGLFMMJXLTEGOUHXM4LJFGUC53L6ANO5FNJ7LHUNI) | V1: `6e453b30...455ca212`<br>V2: `57c833a2...327ae6e1` |
-| **AeonYieldPool** (Blend v2.1 ABI) | [`CATLSXYAZQCHVJ3G3C3H3HWBPSKWMLS62K6DZ6DBY6NNY7YNMCFS3IPD`](https://stellar.expert/explorer/testnet/contract/CATLSXYAZQCHVJ3G3C3H3HWBPSKWMLS62K6DZ6DBY6NNY7YNMCFS3IPD) | `75211fe3d983188aa943608b236d734cc1f19ded2720818b2d1b10e8a90878ee` |
-| **Groth16Verifier** (Standalone BN254) | [`CBMIC2MWZBMIMS4XHKX4SPT3AKRC7SRRJCD5B623DQPMBV2RU5ISVQQG`](https://stellar.expert/explorer/testnet/contract/CBMIC2MWZBMIMS4XHKX4SPT3AKRC7SRRJCD5B623DQPMBV2RU5ISVQQG) | `d7671be45185d9c9ae5d71ac285150e53806b9265682768cfcbda18de80fe421` |
+| **AeonRegistry** (`CAP-85`) | [`CD6P7BWCK44D4OQUEKYOFWZKW7AA45K7PTMNAUFJBPQQGPDKKFHV6SOX`](https://stellar.expert/explorer/testnet/contract/CD6P7BWCK44D4OQUEKYOFWZKW7AA45K7PTMNAUFJBPQQGPDKKFHV6SOX) | `f8101bd5932aa40ae4cc0c6a2bfb7f778b12567df9a205f79042f54e101b2daf` |
+| **AeonVault** (`ExternalRef`, live V1 → V2) | [`CAAZWSHF46SWY7FEVAJDLLSWFO376EG5KBG3OAQHN3LG6RU5JMKLQOW2`](https://stellar.expert/explorer/testnet/contract/CAAZWSHF46SWY7FEVAJDLLSWFO376EG5KBG3OAQHN3LG6RU5JMKLQOW2) | V1: `2f22dbc7f3c69d18c538d9f280ed4ad2e579137944fc9e2ab60ead6823f497b4`<br>V2: `ee20931eb2f661267a98b7b6a8517a1a4f684927373394893f3b3322f658f9b3` |
+| **AeonYieldPool** (Blend v2.1 ABI) | [`CDB3HURMI2TNZV3PJSVU362RJFVUMEYIWXTB5VJIWJPAWBSWEXP53JP3`](https://stellar.expert/explorer/testnet/contract/CDB3HURMI2TNZV3PJSVU362RJFVUMEYIWXTB5VJIWJPAWBSWEXP53JP3) | `75211fe3d983188aa943608b236d734cc1f19ded2720818b2d1b10e8a90878ee` |
+| **Groth16Verifier** (Standalone BN254) | [`CA3DAMCZQCITYQPGAGXYWPYSD2JNET63VC4QT2DGUUAV6O473VTTG46T`](https://stellar.expert/explorer/testnet/contract/CA3DAMCZQCITYQPGAGXYWPYSD2JNET63VC4QT2DGUUAV6O473VTTG46T) | `d7671be45185d9c9ae5d71ac285150e53806b9265682768cfcbda18de80fe421` |
 | **Native XLM SAC** | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) | Built-in Testnet SAC |
 
 ### Key Verified Testnet Transactions
 
 | Milestone | Transaction | Result |
 |---|---|---|
-| Deploy verifier | [8f2fa598…78c802bb](https://horizon-testnet.stellar.org/transactions/8f2fa5984bb4f675708b0ef6e1a4e56010e721203b76a5cddd62a7ae78c802bb) | Standalone proof checks |
-| Deploy vault | [52ff1788…a8c997ee](https://horizon-testnet.stellar.org/transactions/52ff1788b96f4ceb3e6c604316756333f8cf700a998067b73d4c8127a8c997ee) | V1 external reference |
-| Supply 5 XLM | [045d7996…78a6508f](https://horizon-testnet.stellar.org/transactions/045d7996b1a843263abec3993192ce8ac5d39068a5056dbfbbbfd54e78a6508f) | Test yield adapter |
-| Seal beneficiary plan | [9dad9004…cdde6688](https://horizon-testnet.stellar.org/transactions/9dad90046d4690e4789aca5ea293307819634d0564ed7c864e513e41cdde6688) | Commitment `2f16e7e0f3c2…` |
-| P-256 heartbeat | [3a955b9a…b9c5ca99](https://horizon-testnet.stellar.org/transactions/3a955b9ade1cc9a343f3fcfad05d93292c02252519c5dd8618786b95b9c5ca99) | CLI software key |
-| Governed upgrade | [8614735c…88acd22d](https://horizon-testnet.stellar.org/transactions/8614735c504b06d408e9cb84edfdc50a057eb396f86c5b4e2ebf373188acd22d) | V1 to V2 |
-| First claim | [88aee9fe…c69c8c5d](https://horizon-testnet.stellar.org/transactions/88aee9fef6ad2f421263ca42d62cccb1ff35fac0ae4104a796561ccfc69c8c5d) | 60,000,001 stroops paid, fee 0.0138290 test XLM, ledger 6348192 |
+| Deploy verifier | [30cec120…011a7705](https://horizon-testnet.stellar.org/transactions/30cec120aa9d783867d8b1bfb0ee9d2aca54324418f7096ddd577d58011a7705) | Standalone proof checks |
+| Deploy vault | [e9abd359…2371f875](https://horizon-testnet.stellar.org/transactions/e9abd359c6f6651fe5c30018462eccafae5e9e5f0e5a6e23476380402371f875) | V1 external reference |
+| Supply 5 XLM | [2904cf53…f9fab0fa](https://horizon-testnet.stellar.org/transactions/2904cf53a607bbeae0352192811184f2bea2d5fd9b40785bc6fa3afbf9fab0fa) | Test yield adapter |
+| Seal beneficiary plan | [5563a52e…3a1c90a6](https://horizon-testnet.stellar.org/transactions/5563a52e0b26860d3edc4de2be7407bd8357825ca3db085121584c473a1c90a6) | Commitment `2e063131cf5e…` |
+| P-256 heartbeat | [419c3d74…1e3d4612](https://horizon-testnet.stellar.org/transactions/419c3d74554b755e16a20a06546d24907a6630d3035b5bf3e997b8661e3d4612) | CLI software key |
+| Governed upgrade | [5478b66b…ac5c0cf7](https://horizon-testnet.stellar.org/transactions/5478b66bbe695cd174bc3b428f72927aad8c3e9857160fd6d0fa5de2ac5c0cf7) | V1 to V2 |
+| First claim | [caabefa6…aad60e5b](https://horizon-testnet.stellar.org/transactions/caabefa64925c1bebc31d680cceb062a06094158785863f16badb9c4aad60e5b) | 60,000,001 stroops paid, fee 0.0141421 test XLM, ledger 6350687 |
 
 Live Testnet negative simulations also confirmed fail-closed rejection:
 - Double-claim replay rejected: `HostError: Error(Contract, #9)` (`NullifierAlreadySpent`)
@@ -117,8 +117,8 @@ pnpm verify
 
 `pnpm verify` runs the following checks. The final check needs the deployed Testnet state. Use `pnpm verify:local` to omit that RPC check.
 1. `pnpm contracts:build` — Compiles the test fixture and all 5 optimized `wasm32v1-none` Soroban contracts
-2. `pnpm contracts:test` — **60 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, VK curve checks, timelock-bypass & yield-detach guards)
-3. `pnpm sdk:test` — TypeScript strict typecheck + **7 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
+2. `pnpm contracts:test` — **68 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, VK curve checks, timelock-bypass & yield-detach guards)
+3. `pnpm sdk:test` — TypeScript strict typecheck + **12 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
 4. `pnpm web:build` — Next.js 15 typecheck and production build
 5. `pnpm verify:testnet` — Live read-only RPC verification against all 5 deployed Stellar Protocol 30 Testnet contracts (including yield pool `position_balance == 0`, registry V2 track hash parity, and live `Groth16Verifier::verify` BN254 pairing check)
 

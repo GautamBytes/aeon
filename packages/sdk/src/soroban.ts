@@ -6,6 +6,7 @@ import {
   Networks,
   Operation,
   TransactionBuilder,
+  type Transaction,
   nativeToScVal,
   rpc as SorobanRpc,
   scValToNative,
@@ -202,7 +203,7 @@ export async function readProtocol30CloseTimeMs(
   ledgerSeq: number,
 ): Promise<number | null> {
   try {
-    const res = await server.getLedgers({ startLedger: ledgerSeq, pagination: { limit: 1 } });
+    const res = await retryRpcRead(() => server.getLedgers({ startLedger: ledgerSeq, pagination: { limit: 1 } }));
     const entry = res.ledgers?.[0];
     if (!entry) return null;
     if (entry.headerXdr) {
@@ -229,6 +230,90 @@ export async function readProtocol30CloseTimeMs(
   }
 }
 
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function transientRpcError(error: unknown) {
+  if (!error || typeof error !== 'object') return false;
+  const { code, message, response, cause } = error as {
+    code?: string | number;
+    message?: string;
+    response?: { status?: number };
+    cause?: { code?: string };
+  };
+  return (
+    (code === -32004 && /preflight queue full/i.test(message ?? '')) ||
+    [429, 502, 503, 504].includes(response?.status ?? 0) ||
+    ['ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'EAI_AGAIN'].includes(String(cause?.code ?? code))
+  );
+}
+
+export async function retryRpcRead<T>(read: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (attempt >= 3 || !transientRpcError(error)) throw error;
+      await delay(400 * 2 ** attempt + Math.random() * 200);
+    }
+  }
+}
+
+export class PendingTransactionError extends Error {
+  readonly hash: string;
+  constructor(hash: string) {
+    super(`Confirmation pending. Check Testnet transaction ${hash} before retrying.`);
+    this.hash = hash;
+  }
+}
+
+type Receipt = SorobanRpc.Api.GetSuccessfulTransactionResponse;
+const inFlight = new WeakMap<SorobanRpc.Server, Map<string, Promise<Receipt>>>();
+
+export function submitAndConfirm(server: SorobanRpc.Server, tx: Transaction): Promise<Receipt> {
+  const hash = Buffer.from(tx.hash()).toString('hex');
+  const pending = inFlight.get(server) ?? new Map<string, Promise<Receipt>>();
+  const existing = pending.get(hash);
+  if (existing) return existing;
+  inFlight.set(server, pending);
+  const result = broadcastOnce(server, tx, hash).finally(() => pending.delete(hash));
+  pending.set(hash, result);
+  return result;
+}
+
+async function within<T>(response: Promise<T>, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), ms);
+    });
+    return await Promise.race([response, timeout]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function broadcastOnce(server: SorobanRpc.Server, tx: Transaction, hash: string) {
+  // A lost response can still mean a confirmed payment. Only poll the locally signed hash.
+  const deadline = Date.now() + 60_000;
+  const sent = await within(server.sendTransaction(tx), 12_000);
+  if (sent?.status === 'ERROR' || sent?.status === 'TRY_AGAIN_LATER')
+    throw new Error(`Testnet rejected transaction ${hash} (${sent.status}).`);
+
+  for (let i = 0; i < 40; i++) {
+    await delay(1500);
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const receipt = await within(server.getTransaction(hash), Math.min(remaining, 10_000));
+    if (!receipt || receipt.status === 'NOT_FOUND') continue;
+    if (receipt.txHash !== hash) throw new PendingTransactionError(hash);
+    if (receipt.status === 'FAILED') throw new Error(`Transaction FAILED (hash=${hash})`);
+    return receipt;
+  }
+  throw new PendingTransactionError(hash);
+}
+
 export async function simulateRead<T = unknown>(
   server: SorobanRpc.Server,
   sourcePublicKey: string,
@@ -237,7 +322,7 @@ export async function simulateRead<T = unknown>(
   args: xdr.ScVal[] = [],
   networkPassphrase = TESTNET_PASSPHRASE,
 ): Promise<T> {
-  const account = await server.getAccount(sourcePublicKey);
+  const account = await retryRpcRead(() => server.getAccount(sourcePublicKey));
   const contract = new Contract(contractId);
   const tx = new TransactionBuilder(account, {
     fee: '100000',
@@ -247,7 +332,7 @@ export async function simulateRead<T = unknown>(
     .setTimeout(30)
     .build();
 
-  const sim = await server.simulateTransaction(tx);
+  const sim = await retryRpcRead(() => server.simulateTransaction(tx));
   if (SorobanRpc.Api.isSimulationError(sim)) {
     throw new Error(`Simulation failed for ${method}: ${sim.error}`);
   }
@@ -265,7 +350,7 @@ export async function invokeContract<T = unknown>(
   args: xdr.ScVal[] = [],
   networkPassphrase = TESTNET_PASSPHRASE,
 ): Promise<TxExecutionResult<T>> {
-  const account = await server.getAccount(signer.publicKey());
+  const account = await retryRpcRead(() => server.getAccount(signer.publicKey()));
   const contract = new Contract(contractId);
   const tx = new TransactionBuilder(account, {
     fee: '1000000',
@@ -275,7 +360,7 @@ export async function invokeContract<T = unknown>(
     .setTimeout(120)
     .build();
 
-  const sim = await server.simulateTransaction(tx);
+  const sim = await retryRpcRead(() => server.simulateTransaction(tx));
   if (SorobanRpc.Api.isSimulationError(sim)) {
     throw new Error(`Simulation error on ${method}: ${sim.error}`);
   }
@@ -292,34 +377,16 @@ export async function invokeContract<T = unknown>(
   const prepared = SorobanRpc.assembleTransaction(tx, sim).build();
   prepared.sign(signer);
 
-  const sent = await server.sendTransaction(prepared);
-  if (sent.status === 'ERROR') {
-    throw new Error(`sendTransaction ERROR on ${method}: ${JSON.stringify(sent.errorResult)}`);
-  }
-
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 1500));
-    const status = await server.getTransaction(sent.hash);
-    if (status.status === SorobanRpc.Api.GetTransactionStatus.SUCCESS) {
-      const returnValue = status.returnValue
-        ? (scValToNative(status.returnValue) as T)
-        : (undefined as T);
-      const closeTimeMs = await readProtocol30CloseTimeMs(server, status.ledger);
-      return {
-        hash: sent.hash,
-        ledger: status.ledger,
-        returnValue,
-        closeTimeMs,
-        feeCharged: status.resultXdr ? String(status.resultXdr.feeCharged) : '0',
-        cpuInstructions,
-        memoryBytes,
-      };
-    }
-    if (status.status === SorobanRpc.Api.GetTransactionStatus.FAILED) {
-      throw new Error(`Transaction FAILED on ${method} (hash=${sent.hash})`);
-    }
-  }
-  throw new Error(`Timed out waiting for transaction ${sent.hash} on ${method}`);
+  const status = await submitAndConfirm(server, prepared);
+  return {
+    hash: status.txHash,
+    ledger: status.ledger,
+    returnValue: (status.returnValue ? scValToNative(status.returnValue) : undefined) as T,
+    closeTimeMs: await readProtocol30CloseTimeMs(server, status.ledger),
+    feeCharged: status.resultXdr ? String(status.resultXdr.feeCharged) : '0',
+    cpuInstructions,
+    memoryBytes,
+  };
 }
 
 export async function uploadWasm(
@@ -328,7 +395,7 @@ export async function uploadWasm(
   wasmBytes: Buffer,
   networkPassphrase = TESTNET_PASSPHRASE,
 ): Promise<{ hash: string; wasmHashHex: string; ledger: number }> {
-  const account = await server.getAccount(signer.publicKey());
+  const account = await retryRpcRead(() => server.getAccount(signer.publicKey()));
   const tx = new TransactionBuilder(account, {
     fee: '1000000',
     networkPassphrase,
@@ -337,28 +404,14 @@ export async function uploadWasm(
     .setTimeout(120)
     .build();
 
-  const prepared = await server.prepareTransaction(tx);
+  const prepared = await retryRpcRead(() => server.prepareTransaction(tx));
   prepared.sign(signer);
 
-  const sent = await server.sendTransaction(prepared);
-  if (sent.status === 'ERROR') {
-    throw new Error(`uploadWasm ERROR: ${JSON.stringify(sent.errorResult)}`);
-  }
-
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 1500));
-    const status = await server.getTransaction(sent.hash);
-    if (status.status === SorobanRpc.Api.GetTransactionStatus.SUCCESS) {
-      const ret = status.returnValue ? (scValToNative(status.returnValue) as Buffer) : null;
-      return {
-        hash: sent.hash,
-        wasmHashHex: ret ? Buffer.from(ret).toString('hex') : '',
-        ledger: status.ledger,
-      };
-    }
-    if (status.status === SorobanRpc.Api.GetTransactionStatus.FAILED) {
-      throw new Error(`uploadWasm FAILED (hash=${sent.hash})`);
-    }
-  }
-  throw new Error(`Timed out waiting for uploadWasm ${sent.hash}`);
+  const status = await submitAndConfirm(server, prepared);
+  const ret = status.returnValue ? (scValToNative(status.returnValue) as Buffer) : null;
+  return {
+    hash: status.txHash,
+    wasmHashHex: ret ? Buffer.from(ret).toString('hex') : '',
+    ledger: status.ledger,
+  };
 }

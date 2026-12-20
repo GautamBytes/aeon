@@ -27,14 +27,14 @@ This file documents the build, test, and verification commands for the AEON repo
    ```
    `pnpm verify` executes in order:
    - `pnpm contracts:build`: Compiles all 5 optimized `wasm32v1-none` Soroban contracts.
-   - `pnpm contracts:test`: 60 passed, 0 failed (`aeon-groth16-verifier`: 7, `aeon-p30-spike`: 7, `aeon-registry`: 3, `aeon-vault`: 21, `aeon-vault-v2`: 22).
-   - `pnpm sdk:test`: TypeScript `tsc --noEmit` exits 0; 7 Node tests pass.
+   - `pnpm contracts:test`: 68 passed, 0 failed (`aeon-groth16-verifier`: 7, `aeon-p30-spike`: 7, `aeon-registry`: 3, `aeon-vault`: 25, `aeon-vault-v2`: 26).
+   - `pnpm sdk:test`: TypeScript `tsc --noEmit` exits 0; 12 Node tests pass.
    - `pnpm web:build`: TypeScript `tsc --noEmit` and `next build` exit 0.
    - `pnpm verify:testnet`: Confirms live Testnet state for:
-     - `AeonRegistry` (`CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP`, `vault_count increases with each new browser vault`, track WASM matches V2)
-     - `AeonVault` (`CCHSWFAMDAV4DEBYGLFMMJXLTEGOUHXM4LJFGUC53L6ANO5FNJ7LHUNI`, `version=v2`, `claimed_bps=6000`, `guardian_delay_secs=5`, Alice nullifier spent)
-     - `AeonYieldPool` (`CATLSXYAZQCHVJ3G3C3H3HWBPSKWMLS62K6DZ6DBY6NNY7YNMCFS3IPD`, vault `position_balance=0`)
-     - `Groth16Verifier` (`CBMIC2MWZBMIMS4XHKX4SPT3AKRC7SRRJCD5B623DQPMBV2RU5ISVQQG`, live BN254 pairing check returns `true`)
+     - `AeonRegistry` (`CD6P7BWCK44D4OQUEKYOFWZKW7AA45K7PTMNAUFJBPQQGPDKKFHV6SOX`, `vault_count increases with each new browser vault`, track WASM matches V2)
+     - `AeonVault` (`CAAZWSHF46SWY7FEVAJDLLSWFO376EG5KBG3OAQHN3LG6RU5JMKLQOW2`, `version=v2`, `claimed_bps=6000`, `guardian_delay_secs=5`, Alice nullifier spent)
+     - `AeonYieldPool` (`CDB3HURMI2TNZV3PJSVU362RJFVUMEYIWXTB5VJIWJPAWBSWEXP53JP3`, vault `position_balance=0`)
+     - `Groth16Verifier` (`CA3DAMCZQCITYQPGAGXYWPYSD2JNET63VC4QT2DGUUAV6O473VTTG46T`, live BN254 pairing check returns `true`)
 3. Start the local web application:
    ```bash
    pnpm --filter @aeon/web start

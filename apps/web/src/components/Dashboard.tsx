@@ -12,6 +12,7 @@ export type Status = {
   owner: string;
   enrolled: boolean;
   snapshot: string;
+  remainingSnapshot?: string | null;
   lastHeartbeat: number;
   guardian: string | null;
   guardianDelay: number;
@@ -107,6 +108,12 @@ export function Dashboard({
           </span>
         </div>
       </div>
+      {status.remainingSnapshot !== undefined && status.claimedBps === 10000 && status.balance !== '0' && (
+        <div className={s.split}>
+          <p>All shares have been paid. Only the owner can recover the extra transfer.</p>
+          <button onClick={() => execute('surplus', 'Recover surplus')}>Return {status.balance} XLM to owner</button>
+        </div>
+      )}
       {cards && (
         <div className={s.split}>
           {cards.map((c, i) => (
@@ -126,8 +133,11 @@ export function Dashboard({
                 },
                 card.shareBps,
               )}{' '}
-              XLM when rounded down. The last heir receives the entire remaining balance, including
-              any late transfers. Never send funds directly after payouts begin.
+              XLM when rounded down.{' '}
+              {status.remainingSnapshot === undefined
+                ? 'Earlier vault rules give late transfers to the final heir.'
+                : 'Late transfers stay separate for the owner after settlement.'}
+              {' '}Use the deposit flow only.
             </p>
           )}
         </div>

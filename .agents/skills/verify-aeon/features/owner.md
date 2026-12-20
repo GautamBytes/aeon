@@ -14,3 +14,5 @@ Save the private backup, reload, resume the owner session and verify card import
 
 ## Illustrated setup
 The three interval tiles expose aria-pressed, and the amount presets update the editable XLM field. Verify the progress tracker moves from the alarm clock to the coin, the allocation envelope and finally the safe. The first step exposes Find a vault by public ID below the primary action.
+
+After a production build, run `node scripts/journey.mjs --live --drop-seal` with disposable Testnet approval. This withholds one successful seal response, checks the on-chain plan before resuming and asserts exactly one seal. A pending transaction hash should be checked directly before any further action. Use `node packages/sdk/scripts/settlement.ts --live` for the separate late-transfer and competing claim trial. See docs/financial-checks.md.

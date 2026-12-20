@@ -33,3 +33,9 @@ test('reject malformed stdin without disclosing its contents', () => {
   assert.match(result.stderr, /original AEON/);
   assert.doesNotMatch(result.stderr + result.stdout, /private-test-marker/);
 });
+
+test('the final quote distinguishes tracked, migrated and older vaults', () => {
+  assert.equal(preview(11501n, 10001n, 8500, 1500, 1501n), 1501n);
+  assert.equal(preview(11501n, 10001n, 8500, 1500, null), 1500n);
+  assert.equal(preview(11501n, 10001n, 8500, 1500), 11501n);
+});

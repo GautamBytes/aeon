@@ -17,6 +17,8 @@ import {
 } from '@stellar/stellar-sdk';
 import {
   TESTNET_RPC_URL,
+  PendingTransactionError,
+  retryRpcRead,
   addressScVal,
   bytesScVal,
   fundFriendbot,
@@ -72,7 +74,7 @@ async function execute(session: Session, origin: string, body: Record<string, un
   if (body.action === 'resume') return { address, vaults: [...owned.keys()].reverse() };
   if (body.action === 'account' && external) {
     try {
-      await network.getAccount(address);
+      await retryRpcRead(() => network.getAccount(address));
     } catch {
       throw new RequestError('Use a funded Stellar Testnet account in Varial.');
     }
@@ -113,15 +115,16 @@ async function execute(session: Session, origin: string, body: Record<string, un
   const legacyId = JSON.parse(
     readFileSync(path.join(project, 'deployments/testnet-legacy.json'), 'utf8'),
   ).contracts.aeonRegistry;
-  const { executable } = await network.getContractInstance(vault);
+  const { executable } = await retryRpcRead(() => network.getContractInstance(vault));
   const ownerRef =
     executable.type === 'contractExecutableExternalRef'
       ? Address.fromScAddress(executable.externalRef.executableOwner).toString()
       : '';
   const legacy = ownerRef === legacyId;
+  const original = ownerRef === 'CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP';
   if (
     executable.type !== 'contractExecutableExternalRef' ||
-    (!legacy && ownerRef !== registry) ||
+    (!legacy && !original && ownerRef !== registry) ||
     executable.externalRef.tag.toStringStrict() !== TRACK
   )
     throw new RequestError('This vault is outside the current AEON registry.');
@@ -138,6 +141,7 @@ async function execute(session: Session, origin: string, body: Record<string, un
       guardian_delay_secs?: bigint;
       last_heartbeat: bigint;
       unlocked_snapshot_balance: bigint;
+      remaining_snapshot?: bigint;
     }>(network, address, vault, 'get_config');
   if (action === 'status' || action === 'claim' || action === 'rehearse') {
     if (action === 'status') {
@@ -166,6 +170,9 @@ async function execute(session: Session, origin: string, body: Record<string, un
         balance: xlm(balance),
         owner: cfg.owner,
         snapshot: xlm(cfg.unlocked_snapshot_balance),
+        remainingSnapshot: 'remaining_snapshot' in cfg
+          ? cfg.remaining_snapshot == null ? null : xlm(cfg.remaining_snapshot)
+          : undefined,
         guardian: cfg.guardian ?? null,
         guardianDelay: Number(cfg.guardian_delay_secs ?? 0),
         holdSecs: Number(cfg.hold_secs ?? 0),
@@ -239,6 +246,8 @@ async function execute(session: Session, origin: string, body: Record<string, un
       if (state?.credential)
         await passkeyAction(state, origin, vault, address, action, body.response);
       return call(vault, 'heartbeat');
+    case 'surplus':
+      return call(vault, 'recover_surplus');
     case 'deposit':
       return call(vault, 'deposit', [addressScVal(address), i128ScVal(parseAmount(body.amount))]);
     case 'seal': {
@@ -361,6 +370,7 @@ export async function POST(req: NextRequest) {
       });
     return res;
   } catch (err) {
+    if (err instanceof PendingTransactionError) return fail(err.message, 503);
     if (err instanceof RequestError) return fail(err.message);
     const message = String(err);
     if (message.includes('Error(Contract, #9)')) return fail('This heir has already claimed.');

@@ -1,4 +1,6 @@
 #![no_std]
+#[path = "../../aeon-vault/src/settlement.rs"]
+mod settlement;
 use aeon_groth16_verifier::{verify_groth16, Groth16Proof, VerificationKey};
 use aeon_yield_adapter::{
     BlendPoolClient, BlendRequest, BLEND_REQUEST_SUPPLY, BLEND_REQUEST_WITHDRAW,
@@ -44,6 +46,7 @@ pub struct VaultConfig {
     pub estate_unlocked: bool,
     pub unlocked_snapshot_balance: i128,
     pub claimed_bps: u32,
+    pub remaining_snapshot: Option<i128>,
     pub registry: Option<Address>,
     pub yield_adapter: Option<Address>,
     // --- New V2 fields unpacked via CAP-86 sparse deserialization ---
@@ -73,6 +76,7 @@ pub enum VaultError {
     YieldAdapterNotConfigured = 14,
     YieldPositionActive = 15,
     PayoutTooSmall = 16,
+    SettlementIncomplete = 19,
     GuardianUnavailable = 17,
     InvalidHold = 18,
 }
@@ -214,6 +218,7 @@ impl AeonVaultV2 {
             estate_unlocked: false,
             unlocked_snapshot_balance: 0,
             claimed_bps: 0,
+            remaining_snapshot: Some(0),
             registry,
             yield_adapter: None,
             guardian_delay_secs: None,
@@ -235,6 +240,22 @@ impl AeonVaultV2 {
     pub fn renew_ttl(env: Env) {
         let target = env.storage().max_ttl().min(INSTANCE_TTL_EXTEND);
         env.storage().instance().extend_ttl(target, target);
+    }
+
+    /// Only the configured owner can recover late transfers after all shares settle.
+    pub fn recover_surplus(env: Env) -> Result<i128, VaultError> {
+        let cfg = load_config(&env);
+        if cfg.claimed_bps != MAX_BPS || cfg.remaining_snapshot.unwrap_or(0) != 0 {
+            return Err(VaultError::SettlementIncomplete);
+        }
+        cfg.owner.require_auth();
+        let token = token::Client::new(&env, &cfg.token);
+        let vault = env.current_contract_address();
+        let amount = token.balance(&vault);
+        if amount > 0 {
+            token.transfer(&vault, &cfg.owner, &amount);
+        }
+        Ok(amount)
     }
 
     pub fn get_config(env: Env) -> VaultConfig {
@@ -684,31 +705,10 @@ impl AeonVaultV2 {
             cfg.unlocked_snapshot_balance = token_client.balance(&self_addr);
         }
 
-        let current_bal = token_client.balance(&self_addr);
-
-        // Shares are hidden until claimed. One unit per basis point guarantees
-        // that even the smallest legal share is payable, in any claim order.
-        if new_claimed_bps == share_bps && cfg.unlocked_snapshot_balance < i128::from(MAX_BPS) {
-            return Err(VaultError::PayoutTooSmall);
+        if recipient == self_addr {
+            return Err(VaultError::InvalidAmount);
         }
-        let raw_payout = cfg
-            .unlocked_snapshot_balance
-            .checked_mul(share_bps as i128)
-            .ok_or(VaultError::InvalidAmount)?
-            / (MAX_BPS as i128);
-
-        let payout = if new_claimed_bps == MAX_BPS {
-            current_bal
-        } else if raw_payout > current_bal {
-            current_bal
-        } else {
-            raw_payout
-        };
-
-        if payout <= 0 {
-            return Err(VaultError::PayoutTooSmall);
-        }
-        cfg.claimed_bps = new_claimed_bps;
+        let payout = cfg.settle_share(share_bps, new_claimed_bps, token_client.balance(&self_addr))?;
         save_config(&env, &cfg);
 
         token_client.transfer(&self_addr, &recipient, &payout);

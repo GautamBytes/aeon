@@ -27,6 +27,7 @@ test('read-only V2 status and an unsigned Varial deployment from a public addres
   assert.equal(r.headers.get('Set-Cookie'), null);
   assert.ok(state.ttlLedgers > 0);
   assert.equal(state.owner, external);
+  assert.equal(state.remainingSnapshot, state.balance);
   const res = await call({ action: 'create', seconds: 60, external });
   const proposal = await res.json();
   assert.equal(res.status, 200, JSON.stringify(proposal));
@@ -35,4 +36,12 @@ test('read-only V2 status and an unsigned Varial deployment from a public addres
   assert.equal(tx.signatures.length, 0);
   assert.equal(tx.operations.length, 1);
   assert.equal((await call({ action: 'submit', external, signed: proposal.unsigned })).status, 400);
+});
+
+test('the original registry remains readable and uses its own payout rule', async () => {
+  const response = await call({action:'status', vault:'CCHSWFAMDAV4DEBYGLFMMJXLTEGOUHXM4LJFGUC53L6ANO5FNJ7LHUNI'});
+  assert.equal(response.status,200);
+  const old=await response.json();
+  assert.equal(old.remainingSnapshot,undefined);
+  assert.equal(old.legacy,false);
 });

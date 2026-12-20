@@ -9,6 +9,7 @@ import {
   signClaimWithSeal,
   verifyClaimSignatureLocal,
   TESTNET_RPC_URL,
+  retryRpcRead,
   addressScVal,
   buildCanonicalClaimMessage,
   bytesScVal,
@@ -59,12 +60,13 @@ export function parseCard(text: string): CompactQrSeal & { vault: string } {
   throw new RecoveryError('Expected an original AEON Testnet card with a vault address.');
 }
 
-export function preview(balance: bigint, snapshot: bigint, claimed: number, bps: number) {
+export function preview(balance: bigint, snapshot: bigint, claimed: number, bps: number, reserve?: bigint | null) {
   if (claimed + bps > 10000)
     throw new RecoveryError('This share exceeds the remaining allocation.');
   const base = claimed === 0 ? balance : snapshot;
   const floor = (base * BigInt(bps)) / 10000n;
-  const amount = claimed + bps === 10000 || floor > balance ? balance : floor;
+  const amount = claimed && claimed + bps === 10000 && reserve !== null ? reserve ?? balance : floor;
+  if (amount > balance) throw new RecoveryError('Vault balance is below its obligation. Refresh the quote.');
   if (amount <= 0n)
     throw new RecoveryError('Zero payout. Do not claim. Ask the owner to check funding.');
   return amount;
@@ -75,6 +77,7 @@ type Config = {
   beneficiary_root: Uint8Array;
   claimed_bps: number;
   unlocked_snapshot_balance: bigint;
+  remaining_snapshot?: bigint;
   token: string;
 };
 
@@ -87,10 +90,10 @@ export async function recover(text: string, recipient: string, submit = false) {
     readFileSync(new URL('../../../deployments/testnet-latest.json', import.meta.url), 'utf8'),
   );
   const server = new rpc.Server(TESTNET_RPC_URL);
-  const { executable } = await server.getContractInstance(vault);
+  const { executable } = await retryRpcRead(() => server.getContractInstance(vault));
   if (
     executable.type !== 'contractExecutableExternalRef' ||
-    ![baseline, deployment.contracts.aeonRegistry].includes(
+    ![baseline, 'CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP', deployment.contracts.aeonRegistry].includes(
       Address.fromScAddress(executable.externalRef.executableOwner).toString(),
     ) ||
     executable.externalRef.tag.toStringStrict() !== 'aeon-vault-stable'
@@ -106,7 +109,7 @@ export async function recover(text: string, recipient: string, submit = false) {
     simulateRead<boolean>(server, recipient, vault, 'is_nullifier_spent', [
       bytesScVal(seal.nullifierHex),
     ]),
-    server.getContractData(vault, xdr.ScVal.scvLedgerKeyContractInstance()),
+    retryRpcRead(() => server.getContractData(vault, xdr.ScVal.scvLedgerKeyContractInstance())),
     server.getLatestLedger(),
   ]);
   if (cfg.token !== Asset.native().contractId(Networks.TESTNET))
@@ -117,7 +120,8 @@ export async function recover(text: string, recipient: string, submit = false) {
   if (cfg.claimed_bps === 0 && balance < 10000n) {
     throw new RecoveryError('First claim requires at least 0.001 test XLM in the vault. Contact the owner.');
   }
-  const estimate = preview(balance, cfg.unlocked_snapshot_balance, cfg.claimed_bps, card.b);
+  const estimate = preview(balance, cfg.unlocked_snapshot_balance, cfg.claimed_bps, card.b,
+    'remaining_snapshot' in cfg ? cfg.remaining_snapshot ?? null : undefined);
   const { proof, publicInputsHex } = await proveHeirClaim(seal, artifacts);
   if (
     publicInputsHex[0] !== card.r ||

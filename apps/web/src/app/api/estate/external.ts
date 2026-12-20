@@ -1,3 +1,4 @@
+import { retryRpcRead, submitAndConfirm, PendingTransactionError } from '@aeon/sdk';
 import {
   Contract,
   Networks,
@@ -23,7 +24,7 @@ export async function prepare(
   for (const [hash, entry] of pending) if (entry.expires < now) pending.delete(hash);
   if (pending.size >= 100)
     throw new RequestError('Too many pending wallet requests. Wait two minutes.');
-  const account = await network.getAccount(address);
+  const account = await retryRpcRead(() => network.getAccount(address));
   const tx = new TransactionBuilder(account, {
     networkPassphrase: Networks.TESTNET,
     fee: '1000000',
@@ -31,7 +32,7 @@ export async function prepare(
     .addOperation(new Contract(vault).call(method, ...args))
     .setTimeout(120)
     .build();
-  const unsigned = await network.prepareTransaction(tx);
+  const unsigned = await retryRpcRead(() => network.prepareTransaction(tx));
   pending.set(Buffer.from(unsigned.hash()).toString('hex'), { expires: now + 120000, method });
   return { unsigned: unsigned.toXDR() };
 }
@@ -45,20 +46,13 @@ export async function submit(network: rpc.Server, address: string, signed: unkno
   if (!entry || entry.expires < Date.now() || tx.source !== address || !tx.signatures.length)
     throw new RequestError('Wallet request expired or changed. Prepare it again.');
   pending.delete(hash);
-  const result = await network.sendTransaction(tx);
-  if (result.status === 'ERROR' || result.status === 'TRY_AGAIN_LATER')
-    throw new RequestError('Testnet rejected the wallet transaction.');
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 1500));
-    const receipt = await network.getTransaction(hash);
-    if (receipt.status === 'FAILED')
-      throw new RequestError('The wallet transaction failed on Testnet.');
-    if (receipt.status !== 'SUCCESS') continue;
-    if (entry.method === 'deploy_vault' && receipt.returnValue)
-      return { hash, vault: String(scValToNative(receipt.returnValue)) };
-    if (entry.method === 'claim_estate' && receipt.returnValue)
-      return { hash, payout: formatXlm(BigInt(scValToNative(receipt.returnValue))) };
-    return { hash };
-  }
-  throw new RequestError('Check Testnet transaction ' + hash + ' before retrying.');
+  const receipt = await submitAndConfirm(network, tx).catch((error) => {
+    if (error instanceof PendingTransactionError) throw error;
+    throw new RequestError('Testnet rejected the wallet transaction. Check ' + hash + '.');
+  });
+  if (entry.method === 'deploy_vault' && receipt.returnValue)
+    return { hash, vault: String(scValToNative(receipt.returnValue)) };
+  if (entry.method === 'claim_estate' && receipt.returnValue)
+    return { hash, payout: formatXlm(BigInt(scValToNative(receipt.returnValue))) };
+  return { hash };
 }

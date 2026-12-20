@@ -1,16 +1,20 @@
 # Vault payout and timing checks
 
-20 December 2026 · Scope 26 · Local Soroban test host
-
-**All 60 workspace tests passed.** Four added checks run against each vault version. One records an important policy edge case. A passing test for that case means the behavior is reproducible, not that the policy is desirable.
+Scope 36 · Local Soroban test host · V1 and V2
 
 ## What owners and heirs should know
 
-The first successful claim fixes a balance for calculating each share. Earlier claims round down to whole stroops. The final heir receives **everything still in the vault**. In an ordinary distribution this accounts for rounding. Direct token transfers after the first payout can make the difference much larger.
+The first successful claim fixes the estate balance after the test yield pool returns its funds. Both vaults use the same [payout calculation](../contracts/aeon-vault/src/settlement.rs). Each payment reduces the unpaid portion of that snapshot. Earlier payments round down to whole stroops. The last heir receives the unpaid snapshot including the rounding remainder.
 
-In the [late-transfer test](../contracts/aeon-vault/src/test.rs#L840), the estate starts with 10,000 stroops and a 60/25/15 split. The first heir receives 6,000. Someone then transfers another 10,000 stroops directly to the contract address using the asset's transfer operation. The second heir receives 2,500. The final heir receives 11,500. Both [V1](../contracts/aeon-vault/src/lib.rs#L661) and [V2](../contracts/aeon-vault-v2/src/lib.rs#L700) distribute that balance this way. The vault's own deposit method rejects top-ups after the first claim.
+In the [late-transfer test](../contracts/aeon-vault/src/test.rs#L840), the estate starts with 10,000 stroops and a 60/25/15 split. The first heir receives 6,000. Someone then sends another 10,000 stroops directly to the contract address. The second heir receives 2,500 and the final heir receives **1,500**. The previous implementation paid the last heir 11,500. Existing deployments retain that behavior until upgraded.
 
-For the demo, direct users to the app's deposit flow and warn against direct transfers after an estate opens. Label the last payout as the remaining balance. Before production, define who should receive late funds and how to handle transfers after every share has been claimed. The test records current behavior so a future change must make that choice explicit.
+Use the deposit flow. A direct transfer before the first claim increases the estate. Later direct transfers stay separate. Only after all shares settle can the configured owner authorize `recover_surplus()`, which sends the excess to that owner. It returns zero on an immediate retry. This is neither a refund to the sender nor a way to collect an unclaimed share. If the owner becomes unavailable or a card is never claimed, surplus can remain inaccessible.
+
+## Compatibility
+
+`get_config().remaining_snapshot` starts at zero on new vaults and tracks the unpaid amount after the first claim. Check `estate_unlocked` and `claimed_bps` to distinguish unopened and settled vaults. On upgrade, a missing field decodes as `None`. A vault upgraded before its first claim starts tracking normally at that claim.
+
+Avoid upgrading a legacy vault partway through a distribution. Historical rounding amounts cannot be reconstructed from cumulative percentages alone. When such a vault upgrades, every remaining heir gets their floored share. After settlement the owner can recover any historical rounding along with late transfers. The test removes the field from stored config maps and checks the three subsequent claims or the two remaining claims.
 
 ## Standard distributions
 
@@ -33,14 +37,26 @@ The matrix completed 72 distributions and checked 216 recipient credits. Each pa
 - [Interval change](../contracts/aeon-vault/src/test.rs#L751). At second 59 of a 60-second interval, setting the period to 20 seconds started a fresh 20-second clock. Adding one stroop a second before expiry did not reset it. A claim failed one second early and paid exactly at the deadline.
 - [Guardian timing](../contracts/aeon-vault/src/test.rs#L790). V1 paid at 60 seconds. V2 paid at 85 seconds when the owner added 10 seconds of grace and a guardian added a 15-second hold. Both rejected the claim one second early. The [V2 guardian test](../contracts/aeon-vault-v2/src/lib.rs#L744) also covers repeat holds and revocation.
 
+## Additional checks
+
+- Each vault version runs 10,000 deterministic accounting cases with 1–16 shares, randomized amounts and direct transfers between claims. They exercise the payout function. The six-order matrix above exercises actual contract calls. Separate boundary tests cover maximum i128 balances and insufficient funds.
+- Two valid requests for the same share target different recipients. The host executes them sequentially at the same ledger time. Only the first receives funds. A transfer back to the vault itself fails without spending the card.
+- The host renews the vault with one ledger left on the spent-card record. After moving beyond that record’s lifetime, a read restores positive storage lifetime and the second claim still fails. This tests the local host. Network archival, restoration fees and remote RPC availability remain separate concerns.
+
 ## Reproduce
 
 Use the [README prerequisites](../README.md). Build the WASM fixtures first. The offline test commands assume the crates are cached.
 
 ```sh
 pnpm contracts:build
-cargo test --offline -p aeon-vault -p aeon-vault-v2 financial_check
+cargo test --offline -p aeon-vault -p aeon-vault-v2
 cargo test --offline --workspace
 ```
 
-The full run includes 21 V1, 22 V2, 3 registry, 7 verifier and 7 protocol fixture tests. The matrix uses one fixed split and three existing credentials. It does not cover every possible allocation. Asset transfers and claim methods ran locally with simulated ledger time and mocked account authorization. No public transactions, contract deployments, real assets or wallet signatures were needed. This is a functional check, not a security audit.
+Both vault suites passed locally with 25 V1 and 26 V2 tests. Ledger time and account authorization use Soroban test utilities. These checks establish tested behavior only.
+
+## Separate live settlement check
+
+Run `node packages/sdk/scripts/settlement.ts --live` from the project root to create a fresh Testnet vault. It uses disposable accounts, no personal wallet and no existing estate. Each run consumes free Testnet XLM. Use the new verification registry only.
+
+On 20 December, vault `CDJQD3O6OLZRGWEVWEFQ7M7GDKAWBYTITZMIP26JPD7L4GL7W3UIZS36` received 10,001 stroops. Two fee payers submitted the same first claim. Only [one 6,000-stroop credit](https://horizon-testnet.stellar.org/transactions/570156c8754bb507b9da64128783bfda1d634aafb223d3dff5a09b560573be9e/effects) settled. A [late direct transfer](https://horizon-testnet.stellar.org/transactions/87b1ed5568093fca271e1f5dbdfa0a7d9d707c3e464e0e38a54c22457f1c98c7/effects) added 10,000 stroops. Early recovery failed in simulation. Horizon confirmed [4,001 to the final recipient](https://horizon-testnet.stellar.org/transactions/743f1439699451f5a8e1fe0bd66e63cb99400b5905ea3afb718dcbe6b8787d0e/effects) and [10,000 returned to the owner](https://horizon-testnet.stellar.org/transactions/0687fe673e53e677bc808310f6bf1b327178721e8905a23caaf883625729df55/effects). The vault ended at zero.
