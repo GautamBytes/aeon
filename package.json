@@ -2,7 +2,7 @@
   "name": "aeon-workspace",
   "private": true,
   "version": "0.1.0",
-  "description": "AEON \u2014 Post-Quantum Living Trust & ZK-Sealed Digital Estate Vault on Stellar Protocol 30 (Bell)",
+  "description": "AEON — Post-Quantum Living Trust & ZK-Sealed Digital Estate Vault on Stellar Protocol 30 (Bell)",
   "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22.12.0"
@@ -13,8 +13,8 @@
     "sdk:test": "pnpm --filter @aeon/sdk typecheck && pnpm --filter @aeon/sdk test",
     "demo:testnet": "pnpm --filter @aeon/sdk demo:testnet",
     "verify:testnet": "pnpm --filter @aeon/sdk verify:testnet",
-    "web:dev": "pnpm --filter @aeon/web dev",
-    "web:build": "pnpm --filter @aeon/web typecheck && pnpm --filter @aeon/web build",
+    "web:dev": "pnpm portable && pnpm --filter @aeon/web dev",
+    "web:build": "pnpm portable && pnpm --filter @aeon/web typecheck && pnpm --filter @aeon/web build",
     "verify": "pnpm verify:local && pnpm verify:testnet",
     "verify:local": "sh scripts/verify-clean.sh",
     "verify:browser": "node scripts/journey.mjs",
@@ -22,10 +22,12 @@
     "verify:guardian": "node scripts/guardian.mjs",
     "recover": "node packages/sdk/scripts/recover.ts",
     "verify:compat": "node scripts/compat.mjs",
-    "verify:receipts": "node scripts/receipt-docs.mjs"
+    "verify:receipts": "node scripts/receipt-docs.mjs",
+    "portable": "node scripts/portable.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
+    "esbuild": "0.28.2",
     "playwright": "1.65.2"
   }
 }

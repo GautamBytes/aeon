@@ -12,6 +12,12 @@ What would someone need to collect their share if you stopped checking in? AEON 
 
 [Field notebook](apps/web/public/field-kit.html) · [Two-pair study plan](docs/PILOT.md) · [Problem evidence](docs/problem-evidence.md). Use the notebook only for coded notes. The /study timer is practice only.
 
+## Try the standalone handoff
+
+After the frozen install, run `pnpm portable` and open `apps/web/public/portable/try.html` directly. This file contains the app, fonts, proof code and circuit. Choose a simulated 90-second tour or create three disposable wallets in the browser and transact on Stellar Testnet. The guided example uses 10 test XLM and a 10-second interval. Actual time depends on the network. Keep the tab open. Each saved JSON card is a private bearer credential. Anyone with a copy can attempt the claim.
+
+No Next.js service is needed for this version. The browser connects to Stellar for free test funding, transaction preparation, submission and confirmation. The two roles share one browser for this demonstration. The separate-profile flow below exercises the full owner controls.
+
 ## How to run the demo
 
 Use Node 24 and pnpm 12.29.0. No environment variables or personal wallet are required for the guided demo. The web walkthrough uses the existing Testnet registry and the included circuit artifacts. It needs network access to Friendbot and Stellar RPC.

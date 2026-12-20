@@ -25,3 +25,7 @@ cmp circuits/artifacts/aeon_heir.wasm circuits/build/aeon_heir_js/aeon_heir.wasm
 Bricolage Grotesque, Caveat and DM Sans use the SIL Open Font License 1.1. The offline evidence site includes their copyright and license texts in its `assets` folder.
 
 The film *In the top drawer* uses synthetic narration from [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). The mother uses `af_heart` and the narrator uses `am_michael`. The film includes rendered audio. The model weights and voice files stay outside the release.
+
+## Portable browser files
+
+The generated local HTML includes snarkjs 0.7.6 and the Circom witness WASM. Keep the [GPL-3.0 text](third-party/GPL-3.0.txt), corresponding source, dependency notices, lockfile and build script with any distribution. The browser implementation uses [poseidon-lite 0.3.0](https://www.npmjs.com/package/poseidon-lite/v/0.3.0) under MIT. The locally compiled files have not been published.

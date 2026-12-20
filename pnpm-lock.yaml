@@ -194,6 +194,9 @@ importers:
       axe-core:
         specifier: ^4.14.1
         version: 4.14.1
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       playwright:
         specifier: 1.65.2
         version: 1.65.2
@@ -236,6 +239,9 @@ importers:
       next:
         specifier: ^15.3.0
         version: 15.5.31(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      poseidon-lite:
+        specifier: 0.3.0
+        version: 0.3.0
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -1369,6 +1375,9 @@ packages:
   pngjs@5.0.0:
     resolution: {integrity: sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==}
     engines: {node: '>=10.13.0'}
+
+  poseidon-lite@0.3.0:
+    resolution: {integrity: sha512-ilJj4MIve4uBEG7SrtPqUUNkvpJ/pLVbndxa0WvebcQqeIhe+h72JR4g0EvwchUzm9sOQDlOjiDNmRAgxNZl4A==}
 
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
@@ -2723,6 +2732,8 @@ snapshots:
       playwright-core: 1.65.2
 
   pngjs@5.0.0: {}
+
+  poseidon-lite@0.3.0: {}
 
   postcss@8.5.35:
     dependencies:

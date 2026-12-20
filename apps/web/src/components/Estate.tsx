@@ -481,6 +481,7 @@ export function Estate() {
                   I have a card
                 </button>
               </div>
+              <a className={s.quick} href="/portable/try.html" target="_blank" rel="noreferrer">Try the 90-second rehearsal ↗</a>
               {activity}
             </div>
             <Courier />

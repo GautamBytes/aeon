@@ -28,6 +28,7 @@ jobs:
       - run: pnpm verify:local
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm verify:browser
+      - run: node scripts/portable-test.mjs --chromium
       - name: Verify Testnet RPC and unsigned wallet setup
         run: pnpm verify:testnet && pnpm verify:wallet
       - uses: actions/upload-artifact@v4
