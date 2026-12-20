@@ -688,3 +688,179 @@ pub(super) fn guardian_fixture(env: &Env) -> (AeonVaultClient<'_>, Address, Byte
     let (vault, _, owner, _, _, _, root) = setup_vault(env, 60, None);
     (vault, owner, root)
 }
+
+#[test]
+fn financial_check_all_orders_conserve_the_opening_balance() {
+    let orders = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    // Independent 60/25/15 allocation examples, in stroops. Only the last heir gets the remainder.
+    let examples: [(i128, [i128; 3], i128); 6] = [
+        (10_000, [6_000, 2_500, 1_500], 0),
+        (10_001, [6_000, 2_500, 1_500], 1),
+        (10_003, [6_001, 2_500, 1_500], 2),
+        (10_019, [6_011, 2_504, 1_502], 2),
+        (100_000_007, [60_000_004, 25_000_001, 15_000_001], 1),
+        (1_000_000_000, [600_000_000, 250_000_000, 150_000_000], 0),
+    ];
+    for (amount, shares, remainder) in examples {
+        for order in orders {
+            let env = Env::default();
+            let (client, vault, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+            admin.mint(&owner, &amount);
+            client.deposit(&owner, &amount);
+            client.seal_beneficiaries(&root);
+            env.ledger().with_mut(|l| l.timestamp += 60);
+            let mut credited = 0;
+            let mut bps = 0;
+            for (position, index) in order.into_iter().enumerate() {
+                let heir = &fx.heirs[index];
+                let recipient = Address::generate(&env);
+                let n = decode_32(&env, &heir.nullifier_hex);
+                let (pk, sig) =
+                    heir_sign_claim(&env, &client, heir, &recipient, &n, heir.share_bps);
+                let proof = heir_proof(&env, heir);
+                let paid = client.claim_estate(&recipient, &heir.share_bps, &n, &pk, &sig, &proof);
+                let expected = shares[index] + if position == 2 { remainder } else { 0 };
+                assert_eq!(
+                    paid, expected,
+                    "estate {amount}, order {order:?}, heir {index}"
+                );
+                let credit = token.balance(&recipient);
+                assert_eq!(credit, expected);
+                credited += credit;
+                bps += heir.share_bps;
+                assert_eq!(token.balance(&vault) + credited, amount);
+                assert_eq!(client.get_config().claimed_bps, bps);
+                assert_eq!(client.get_config().unlocked_snapshot_balance, amount);
+                assert!(client.is_nullifier_spent(&n));
+            }
+            assert_eq!(credited, amount);
+            assert_eq!(token.balance(&vault), 0);
+            assert_eq!(bps, 10_000);
+        }
+    }
+}
+
+#[test]
+fn financial_check_top_up_and_interval_change_at_deadline() {
+    let env = Env::default();
+    let (client, vault, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+    admin.mint(&owner, &10_001);
+    client.deposit(&owner, &9_999);
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| l.timestamp += 59);
+    assert_eq!(client.seconds_until_unlock(), 1);
+    client.set_inactivity_secs(&20);
+    assert_eq!(client.seconds_until_unlock(), 20);
+    env.ledger().with_mut(|l| l.timestamp += 19);
+    client.deposit(&owner, &1);
+    assert_eq!(client.seconds_until_unlock(), 1);
+    let heir = &fx.heirs[1];
+    let recipient = Address::generate(&env);
+    let n = decode_32(&env, &heir.nullifier_hex);
+    let (pk, sig) = heir_sign_claim(&env, &client, heir, &recipient, &n, heir.share_bps);
+    let proof = heir_proof(&env, heir);
+    assert_eq!(
+        client.try_claim_estate(&recipient, &heir.share_bps, &n, &pk, &sig, &proof),
+        Err(Ok(VaultError::VaultStillActive))
+    );
+    assert_eq!(token.balance(&recipient), 0);
+    assert!(!client.is_nullifier_spent(&n));
+    env.ledger().with_mut(|l| l.timestamp += 1);
+    assert_eq!(
+        client.claim_estate(&recipient, &heir.share_bps, &n, &pk, &sig, &proof),
+        2_500
+    );
+    assert_eq!(
+        client.try_deposit(&owner, &1),
+        Err(Ok(VaultError::EstateAlreadyUnlocked))
+    );
+    assert_eq!(token.balance(&owner), 1);
+    assert_eq!(token.balance(&vault), 7_500);
+    assert_eq!(token.balance(&recipient), 2_500);
+}
+
+#[test]
+fn financial_check_grace_and_hold_compose_at_claim_time() {
+    use soroban_sdk::{IntoVal, Symbol};
+    let env = Env::default();
+    let (client, vault, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+    admin.mint(&owner, &12_000);
+    client.deposit(&owner, &12_000);
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| l.timestamp += 59);
+    if client.version() == 2 {
+        let guardian = Address::generate(&env);
+        env.invoke_contract::<()>(
+            &vault,
+            &Symbol::new(&env, "set_guardian"),
+            (Some(guardian),).into_val(&env),
+        );
+        env.invoke_contract::<()>(
+            &vault,
+            &Symbol::new(&env, "set_guardian_delay"),
+            (10u64,).into_val(&env),
+        );
+        assert_eq!(client.seconds_until_unlock(), 11);
+        env.invoke_contract::<()>(
+            &vault,
+            &Symbol::new(&env, "emergency_hold"),
+            (15u64,).into_val(&env),
+        );
+        assert_eq!(client.seconds_until_unlock(), 26);
+        env.ledger().with_mut(|l| l.timestamp += 25);
+    }
+    assert_eq!(client.seconds_until_unlock(), 1);
+    let heir = &fx.heirs[2];
+    let recipient = Address::generate(&env);
+    let n = decode_32(&env, &heir.nullifier_hex);
+    let (pk, sig) = heir_sign_claim(&env, &client, heir, &recipient, &n, heir.share_bps);
+    let proof = heir_proof(&env, heir);
+    assert_eq!(
+        client.try_claim_estate(&recipient, &heir.share_bps, &n, &pk, &sig, &proof),
+        Err(Ok(VaultError::VaultStillActive))
+    );
+    assert_eq!(token.balance(&vault), 12_000);
+    env.ledger().with_mut(|l| l.timestamp += 1);
+    assert_eq!(
+        client.claim_estate(&recipient, &heir.share_bps, &n, &pk, &sig, &proof),
+        1_800
+    );
+    assert_eq!(token.balance(&recipient), 1_800);
+    assert_eq!(token.balance(&vault), 10_200);
+}
+
+#[test]
+fn financial_check_direct_token_transfer_after_snapshot() {
+    let env = Env::default();
+    let (client, vault, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+    admin.mint(&owner, &20_000);
+    client.deposit(&owner, &10_000);
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| l.timestamp += 60);
+
+    for (index, amount) in [(0, 6_000), (1, 2_500), (2, 11_500)] {
+        if index == 1 {
+            // A token transfer is distinct from the vault's now-closed deposit method.
+            token.transfer(&owner, &vault, &10_000);
+        }
+        let heir = &fx.heirs[index];
+        let recipient = Address::generate(&env);
+        let n = decode_32(&env, &heir.nullifier_hex);
+        let (pk, sig) = heir_sign_claim(&env, &client, heir, &recipient, &n, heir.share_bps);
+        let proof = heir_proof(&env, heir);
+        assert_eq!(
+            client.claim_estate(&recipient, &heir.share_bps, &n, &pk, &sig, &proof),
+            amount
+        );
+        assert_eq!(token.balance(&recipient), amount);
+        assert_eq!(client.get_config().unlocked_snapshot_balance, 10_000);
+    }
+    assert_eq!(token.balance(&vault), 0);
+}
