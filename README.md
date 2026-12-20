@@ -4,6 +4,10 @@ What would someone need to collect their share if you stopped checking in? AEON 
 
 **Testnet prototype only.** Use fictional labels. A copied card can be used by someone else. Inactivity does not establish death. This does not create a legal will. By default the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Varial with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
 
+[Competitive field](docs/stellar-field.md) · [Market landscape](docs/market-landscape.md) · [Commercial plan](docs/commercial-plan.md) · [Pilot calculator](docs/pilot.html) · [Engineering review](docs/engineering-review.md)
+
+**Distribution rule.** Fund through the app before payouts begin. The last valid share receives the full remaining balance, including any late incoming token transfers. See [the financial checks](docs/financial-checks.md). Previous recordings use the former Freighter name. The current client uses Varial.
+
 ## Try it with three browser profiles
 
 Use Node 24 and pnpm 12.29.0. The web walkthrough uses the existing Testnet registry and the included circuit artifacts. It needs network access to Friendbot and Stellar RPC.

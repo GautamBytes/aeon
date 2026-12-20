@@ -58,7 +58,7 @@ try {
   assert.ok(await p.locator('body>i[aria-hidden]').count());
   await p.getByRole('note').waitFor();
   await p.waitForTimeout(1400);
-  await button(/Close Gautam/).click();
+  await button(/close Gautam/i).click();
   await p.waitForTimeout(950);
   await button(/Create a vault/).click();
   await button(/Open Testnet vault/).waitFor();
@@ -101,7 +101,7 @@ try {
     if (width === 390) await shot('mobile');
     await note.click();
     await checkWidth();
-    await button(/Close Gautam/).click();
+    await button(/close Gautam/i).click();
     for (const [name, key] of [
       [/My vault/, 'owner'],
       [/Claim a share/, 'heir'],

@@ -4,6 +4,12 @@
 
 Give each beneficiary a private card instead of a wallet recovery phrase. A Stellar vault holds test XLM and a commitment to the split. The owner can restart a timer by checking in. After inactivity, each heir can prove their share and collect it from another browser.
 
+## What makes the demonstration different
+
+An owner can allocate two shares before the recipients choose accounts. The public commitment conceals the plan at setup. A copied card is still a bearer credential. The judge can verify a waiting card outside the website, inspect independent 6 and 4 test XLM credits and see the final zero balance. In a separate trial, an old card stopped working after rotation and its replacement collected the amount predicted by the command-line tool.
+
+Other projects also describe timed inheritance, including [Lattice Will](https://github.com/Afar88/lattice-will) and [Lifeboat](https://github.com/dotandev/lifeboat). The differentiator we can show is the complete recovery sequence with [verifiable receipts](RESULTS.md). These rehearsals used synthetic accounts. The next market test is whether a relative can do this without assistance and whether a wallet team will support it.
+
 ## The demonstration
 
 1. Open the owner view on localhost. Start a one-minute Testnet vault and deposit 10 test XLM. Explain that Friendbot supplies free test tokens.
@@ -20,6 +26,10 @@ Reload the owner dashboard and import a private backup. The status is read from 
 ## Why Stellar
 
 Soroban checks a Groth16 membership proof against the sealed allocation, verifies a recipient-bound ML-DSA-65 signature and marks a share spent in the payout transaction. Only the root is required to seal the split. The recipient and claimed share become public when paid. The browser keeps card signing seeds local. A trusted local prover still processes private witness inputs. The protocol's outer account signatures remain standard Stellar signatures.
+
+## Important limits
+
+Only use the deposit flow. A direct transfer after payments start goes to the last claimant along with any rounding remainder. The CLI can operate independently of the website but still requires the project, a private credential, an active Testnet destination and the network. The disposable signer is a local demonstration. The current extension integration is Varial, formerly Freighter. The walkthrough predates that SDK update.
 
 ## Evidence and release checklist
 

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEON • Wallet pilot calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbef;color:#201938;font:16px/1.5 system-ui,sans-serif}header,footer{background:#211937;color:#ffdf51;padding:20px 6vw;font-weight:800;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}header span{color:#b6f1df}main{max-width:1220px;margin:auto;padding:40px 5%}h1,h2,h3,p{margin:0 0 15px}h1{font-size:clamp(38px,5.5vw,70px);line-height:1;letter-spacing:-.06em}h2{font-size:27px;letter-spacing:-.04em}p{max-width:720px}.panes{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:30px 0}.panel{border:2px solid;border-radius:24px;background:#cac3ff;padding:clamp(18px,3vw,34px);box-shadow:5px 5px #211937}.panel:nth-child(2){background:#b1eedb}.panel:nth-child(3){background:#ffd0de;grid-column:1/-1}label{display:block;margin:14px 0;font-weight:650}input{width:100%;display:block;accent-color:#4822bc;cursor:pointer}label span{float:right;font-variant-numeric:tabular-nums}output{display:block;font-size:clamp(30px,4vw,46px);font-weight:850;letter-spacing:-.04em;margin-top:16px}button{font:inherit;font-weight:700;color:inherit;background:#ffdf51;border:2px solid;border-radius:12px;padding:8px 16px;cursor:pointer;box-shadow:2px 3px}button:hover{background:#fff}a{color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #6341ed;outline-offset:4px}small{font-size:14px}.negative{color:#94223e}.bar{display:block;background:#fffbef;height:14px;border:2px solid;border-radius:16px;overflow:hidden}.bar i{height:100%;background:#623bea;display:block}.buttons{display:flex;gap:10px;flex-wrap:wrap}.fee{display:grid;grid-template-columns:1fr 1fr;gap:24px}footer{font-size:14px}
+@media(max-width:760px){.panes,.fee{grid-template-columns:1fr}.panel{box-shadow:3px 3px}.fee{gap:0}label span{float:none;margin-left:8px}}
+</style></head>
+<body><header>✦ aeon &nbsp; / &nbsp; Pilot economics <span>20 Dec 2026 · Offline model</span></header>
+<main><h1>Can one wallet pilot pay for itself?</h1>
+<p>Try the assumptions below. No paid buyer or distribution agreement has been verified. A completed household rehearsal is not a wallet contract.</p>
+<div class="buttons"><button id="none">No placement</button><button id="base">Example pilot</button><button id="stress">Heavy support</button></div>
+<div class="panes">
+<section class="panel"><h2>Reach one wallet audience</h2><p>Use the <a href="https://chromewebstore.google.com/detail/varial-wallet/bcacfldlkkdogcmkkibnjlakofdplcbk">20,000-user browser listing</a> as a channel scenario only.</p><div id="reach"></div>
+<output id="pairs" aria-live="polite"></output><p id="funnel"></p><div class="bar"><i id="bar"></i></div><small>Bar shows the unaided completion rate among starters. Results round down to whole pairs.</small></section>
+<section class="panel"><h2>Price the support contract</h2><div id="budget"></div>
+<output id="net" aria-live="polite"></output><p id="costs"></p><small>Per contracted wallet, before development, acquisition, audit, compliance and overhead. No setup fee included. Compute comparison from <a href="https://www.digitalocean.com/pricing/droplets">DigitalOcean</a>.</small></section>
+<section class="panel"><h2>Estimate one estate’s fees</h2><div class="fee"><div id="fees"></div><div><output id="total" aria-live="polite"></output><p>Based on <a href="receipt-costs.csv">recorded Testnet fees</a>. Includes creation, deposit, sealing and two payouts. Compare optional renewals from a separate trial. No mainnet or USD forecast.</p></div></div></section></div>
+<p>To test demand, recruit two consenting pairs. Measure assistance and ask a wallet team to name the integration owner and budget. Decline expansion if the handoff requires coaching.</p>
+</main><footer><a href="commercial-plan.md">Commercial plan</a><a href="market-landscape.md">Market evidence</a><a href="engineering-review.md">Engineering review</a><a href="evidence/index.html">Recorded trial</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+const controls=[
+ ['reach','exposure','Audience reached',0,100,1,5,'%'],['reach','starts','Eligible starts',0,100,1,3,'%'],['reach','success','Unaided completion',0,100,1,60,'%'],
+ ['budget','price','Annual support price',0,12000,250,3000,' USD'],['budget','hours','Monthly hours',0,24,0.5,4,' h'],['budget','rate','Hourly cost',0,150,5,50,' USD'],['budget','host','Monthly hosting',0,120,1,24,' USD'],
+ ['fees','beats','Check-ins',0,52,1,1,''],['fees','renew','Storage renewals',0,12,1,0,'']];
+for(const [section,id,title,min,max,step,val] of controls){
+ const label=document.createElement('label'),value=document.createElement('span'),input=document.createElement('input');
+ value.id=id+'Value';input.type='range';Object.assign(input,{id,min,max,step,value:val});label.append(title,value,input);el(section).append(label);
+}
+function update(){
+ const x={}; for(const [,id,,,,, ,unit] of controls){x[id]=+el(id).value;el(id+'Value').textContent=x[id]+unit}
+ const invitations=200*x.exposure,starts=Math.floor(invitations*x.starts/100);
+ el('pairs').textContent=Math.floor(starts*x.success/100)+' pairs';
+ el('funnel').textContent=invitations+' people reached · '+starts+' starts';el('bar').style.width=(starts?x.success:0)+'%';
+ const cost=12*(x.hours*x.rate+x.host),net=x.price-cost;
+ el('net').textContent=(net<0?'−':'')+'$'+Math.abs(net).toLocaleString('en-US')+' / year';
+ el('net').className=net<0?'negative':'';
+ el('costs').textContent='$'+cost.toLocaleString('en-US')+' annual direct cost per buyer. Current contracted revenue is unverified.';
+ el('total').textContent=((2340989+x.beats*4671+x.renew*4629500)/1e7).toFixed(7)+' test XLM';
+}
+document.addEventListener('input',update);
+for(const preset of ['none','base','stress'])el(preset).onclick=()=>{for(const [,id,,,,,val] of controls)el(id).value=val;if(preset==='none')el('exposure').value=0;if(preset==='stress')el('hours').value=6;update()};
+update();
+</script></body></html>
