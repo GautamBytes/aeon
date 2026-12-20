@@ -169,3 +169,32 @@ export async function prepareClaim(qr: string, recipient: string) {
     secretKey.fill(0);
   }
 }
+
+export async function restoreCards(text: string, vault: string, root: string, owner: string) {
+  let list: unknown;
+  try {
+    list = JSON.parse(text);
+  } catch {
+    throw Error('Choose a valid private JSON backup.');
+  }
+  if (!Array.isArray(list) || !list.length || list.length > 16)
+    throw Error('Select the complete private card backup.');
+  const indices = new Set<number>();
+  const cards: Card[] = [];
+  for (const item of list) {
+    if (typeof item !== 'string') throw Error('Unexpected backup format.');
+    const data = readCard(item);
+    if (data.vault !== vault || data.r !== root || indices.has(data.i))
+      throw Error('Backup does not match this vault and allocation.');
+    indices.add(data.i);
+    await prepareClaim(item, owner);
+    cards.push({
+      label: data.l,
+      shareBps: data.b,
+      qr: item,
+      svg: await QRCode.toString(item, { type: 'svg', margin: 4, errorCorrectionLevel: 'M' }),
+    });
+  }
+  if (cards.reduce((n, c) => n + c.shareBps, 0) !== 10000) throw Error('The backup is incomplete.');
+  return { root, cards };
+}

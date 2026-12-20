@@ -294,9 +294,6 @@
   .grid aside {
     padding: 0;
   }
-  .grid aside .active ~ p:not(:last-child) {
-    display: none;
-  }
   .grid aside p {
     margin: 8px 0;
   }
@@ -344,5 +341,115 @@
   }
   .cards section:last-child {
     break-after: auto;
+  }
+}
+.summary {
+  margin: 20px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(120deg, #133f38, #23594c);
+  color: #f9f6eb;
+  border-radius: 18px;
+  padding: clamp(15px, 3vw, 30px);
+}
+.summary b {
+  display: block;
+  font: normal clamp(26px, 4vw, 46px) Georgia;
+  margin: 10px 0;
+}
+.summary small {
+  color: #efd099;
+}
+.ring {
+  padding: 10px;
+  border-radius: 100%;
+  box-shadow: 0 0 0 1px #b2c8b7;
+  flex: none;
+}
+.ring span {
+  background: #143e38;
+  border-radius: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  aspect-ratio: 1;
+  width: clamp(64px, 9vw, 106px);
+}
+.split button {
+  background: transparent;
+  color: #143e38;
+  padding: 7px 10px;
+  margin: 4px;
+  font-size: 14px;
+}
+.split button[aria-pressed='true'],
+.split button:hover:not(:disabled) {
+  background: #e6efe8;
+}
+.split i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.timeline {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1.65fr);
+  gap: 10px;
+  font-size: 14px;
+}
+.timeline dd {
+  text-align: right;
+  margin: 0;
+  font-weight: 600;
+}
+.panel {
+  padding: 8px 0;
+  border-top: 1px solid #d8dace;
+  margin: 14px 0;
+}
+.panel summary {
+  font-weight: 600;
+}
+.grid .hint {
+  font-size: 14px;
+  color: #586861;
+}
+.top .wallet {
+  font-size: 13px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+@media (max-width: 800px) {
+  .top {
+    gap: 10px;
+  }
+  .top .chip {
+    display: none;
+  }
+  .top nav {
+    flex-wrap: wrap;
+  }
+  .grid aside p[data-step]:not(.active) {
+    display: none;
+  }
+  .grid aside .active ~ p:not([data-step]) {
+    display: block;
+  }
+  .grid aside {
+    min-width: 0;
+  }
+  .grid article {
+    min-width: 0;
+  }
+  .app .row input {
+    min-width: 0;
+  }
+  .app .summary {
+    font-size: 13px;
   }
 }

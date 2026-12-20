@@ -17,7 +17,10 @@
     "web:build": "pnpm --filter @aeon/web typecheck && pnpm --filter @aeon/web build",
     "verify": "pnpm verify:local && pnpm verify:testnet",
     "verify:local": "sh scripts/verify-clean.sh",
-    "verify:browser": "node scripts/journey.mjs"
+    "verify:browser": "node scripts/journey.mjs",
+    "verify:wallet": "cd apps/web && ../../packages/sdk/node_modules/.bin/tsx --test src/app/api/estate/wallet.test.mts",
+    "verify:guardian": "node scripts/guardian.mjs",
+    "recover": "node packages/sdk/scripts/recover.ts"
   },
   "devDependencies": {
     "playwright": "1.65.2"

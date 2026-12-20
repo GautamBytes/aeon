@@ -5,41 +5,46 @@ import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 import type { Card } from '@/lib/cards';
 import s from './Estate.module.css';
 
-type Status = {
-  root: string;
-  remaining: number;
-  claimedBps: number;
-  spent: boolean;
-  balance: string;
-  owner: string;
-  enrolled: boolean;
-};
+import { Dashboard, type Status } from './Dashboard';
+import { connectFreighter, disconnectFreighter, freighterAddress, request } from '@/lib/wallet';
+import { payable, preview } from '@/lib/money';
+import { Guardian } from './Guardian';
 type Claim = Awaited<ReturnType<typeof import('@/lib/cards').prepareClaim>>;
 type Review = { proof: Claim; recipient: string; state: Status };
 type Receipt = { name: string; hash: string };
-type View = 'welcome' | 'owner' | 'heir';
+type View = 'welcome' | 'owner' | 'heir' | 'guardian';
 type Plan = { root: string; cards: Card[] };
 type Result = { hash: string; payout: string };
 const short = (v: string) => v.slice(0, 7) + '…' + v.slice(-6);
 const txUrl = (hash: string) => 'https://horizon-testnet.stellar.org/transactions/' + hash;
 const formatShare = (bps: number) => Number((bps / 100).toFixed(2)) + '%';
 
-async function request<T>(action: string, fields: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch('/api/estate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, ...fields }),
-  });
-  if (!res.headers.get('content-type')?.includes('application/json'))
-    throw Error(
-      'The local service is unavailable. Check the server and refresh the vault before retrying.',
-    );
-  const data = await res.json();
-  if (!res.ok)
-    throw Error(
-      data.error || 'Stellar could not confirm this action. Check the ledger before retrying.',
-    );
-  return data;
+const vaultKey = 'aeon.lastVault';
+function savePublic(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* Storage is optional. Reconnect with a public ID. */
+  }
+}
+function recall(key: string) {
+  try {
+    return localStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+}
+function receiptsFor(vault: string): Receipt[] {
+  try {
+    const list: unknown = JSON.parse(recall('receipts.' + vault));
+    return Array.isArray(list)
+      ? list
+          .filter((v) => typeof v?.name === 'string' && /^[a-f0-9]{64}$/.test(v.hash))
+          .slice(0, 30)
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 function Artwork() {
@@ -110,6 +115,16 @@ export function Estate() {
   const [sealed, setSealed] = useState(false);
   const [state, setState] = useState<Status>();
   const [history, setHistory] = useState<Receipt[]>([]);
+  const [external, setExternal] = useState(false);
+  const [saved, setSaved] = useState('');
+  const [lookup, setLookup] = useState('');
+  const [replacing, setReplacing] = useState(false);
+  const [previous, setPrevious] = useState<Plan>();
+  const [rehearsed, setRehearsed] = useState('');
+  useEffect(() => {
+    setSaved(recall(vaultKey));
+    setExternal(!!freighterAddress());
+  }, []);
   const [qr, setQr] = useState('');
   const [review, setReview] = useState<Review>();
   const [paid, setPaid] = useState<Result>();
@@ -134,8 +149,10 @@ export function Estate() {
       window.scrollTo(0, 0);
     }
   }
-  function record(name: string, hash: string) {
-    setHistory((old) => [...old, { name, hash }]);
+  function record(name: string, hash: string, id = vault) {
+    const list = [...receiptsFor(id), { name, hash }].slice(-30);
+    savePublic('receipts.' + id, JSON.stringify(list));
+    setHistory(list);
   }
   async function run(label: string, work: () => Promise<void>) {
     if (lock.current) return;
@@ -150,6 +167,70 @@ export function Estate() {
       lock.current = false;
       setBusy('');
     }
+  }
+  function remember(id: string) {
+    setVault(id);
+    setSaved(id);
+    savePublic(vaultKey, id);
+  }
+  async function resume(id: string) {
+    const session = await request<{ address: string; vaults: string[] }>('resume');
+    const selected = id.trim() || session.vaults[0];
+    if (!selected)
+      throw Error('No session vault found. Paste your public vault ID or open a new vault.');
+    const data = await request<Status>('status', { vault: selected });
+    if (
+      !session.address ||
+      data.owner !== session.address ||
+      (!freighterAddress() && !session.vaults.includes(selected))
+    )
+      throw Error(
+        'Use the original owner wallet or live local session. A public ID cannot restore expired disposable keys.',
+      );
+    setAccount(data.owner);
+    remember(selected);
+    setHistory(receiptsFor(selected));
+    setState(data);
+    setFunded(Number(data.balance) > 0 || !!data.root);
+    setSealed(!!data.root);
+    setPlan(undefined);
+    setPrevious(undefined);
+    setReplacing(false);
+    setHeirs([{ label: '', percent: '' }]);
+    go('owner');
+  }
+  async function changeWallet() {
+    if (external) disconnectFreighter();
+    else await connectFreighter();
+    setExternal(!!freighterAddress());
+    setAccount(freighterAddress());
+    setVault('');
+    setState(undefined);
+    setHistory([]);
+    setPlan(undefined);
+    setPrevious(undefined);
+    setReplacing(false);
+    setFunded(false);
+    setSealed(false);
+    changeQr('');
+    go('welcome');
+  }
+  function manage(action: string, label: string, fields: Record<string, unknown> = {}) {
+    void run(label, async () => {
+      const { hash } = await request<Receipt>(action, { vault, ...fields });
+      record(label, hash);
+      await refresh();
+    });
+  }
+  async function restore(file: File) {
+    if (!state?.root || file.size > 80000) throw Error('Use a private backup from this vault.');
+    const { restoreCards } = await import('@/lib/cards');
+    const data = await restoreCards(await file.text(), vault, state.root, account);
+    const updated = await request<Status>('status', { vault });
+    setState(updated);
+    if (updated.root !== data.root) throw Error('The plan has changed. Select the latest backup.');
+    setPlan(data);
+    setHeirs(data.cards.map((c) => ({ label: c.label, percent: String(c.shareBps / 100) })));
   }
   async function wallet() {
     const { address } = await request<{ address: string }>('account');
@@ -166,8 +247,8 @@ export function Estate() {
   async function create() {
     await wallet();
     const result = await request<{ vault: string; hash: string }>('create', { seconds });
-    setVault(result.vault);
-    record('Vault created', result.hash);
+    remember(result.vault);
+    record('Vault created', result.hash, result.vault);
   }
   async function deposit() {
     const { hash } = await request<Receipt>('deposit', { amount, vault });
@@ -181,8 +262,15 @@ export function Estate() {
   }
   async function seal() {
     if (!plan) return;
-    const { hash } = await request<Receipt>('seal', { vault, root: plan.root });
-    record('Shares sealed', hash);
+    const { hash } = await request<Receipt>('seal', {
+      vault,
+      root: plan.root,
+      previousRoot: state?.root || '',
+      shares: shares.map((h) => h.shareBps),
+    });
+    record(replacing ? 'Cards replaced' : 'Shares sealed', hash);
+    setReplacing(false);
+    setPrevious(undefined);
     setSealed(true);
     setState(undefined);
     await refresh();
@@ -212,9 +300,11 @@ export function Estate() {
     setPaid(undefined);
     setError('');
     setQr(value);
+    setRehearsed('');
   }
   async function check() {
     setReview(undefined);
+    setRehearsed('');
     const { prepareClaim, readCard } = await import('@/lib/cards');
     readCard(qr);
     const recipient = await wallet();
@@ -227,6 +317,15 @@ export function Estate() {
       throw Error('This card does not match the plan sealed in this vault.');
     if (status.spent) throw Error('This share has already been claimed.');
     setReview({ proof, recipient, state: status });
+  }
+  async function rehearse() {
+    if (!review) return;
+    setRehearsed('');
+    const { payout } = await request<{ payout: string }>('rehearse', {
+      ...review.proof,
+      recipient: review.recipient,
+    });
+    setRehearsed('Simulation passed for ' + payout + ' XLM. No transaction was sent.');
   }
   async function claim() {
     if (!review) return;
@@ -244,6 +343,11 @@ export function Estate() {
     if (status.remaining > 0) {
       setReview({ ...review, state: status });
       return;
+    }
+    if (preview(status, proof.shareBps) !== preview(review.state, proof.shareBps)) {
+      setReview({ ...review, state: status });
+      setRehearsed('');
+      throw Error('Amount updated. Review the new payout before claiming.');
     }
     const result = await request<Result>('claim', { ...proof, recipient });
     setPaid(result);
@@ -301,13 +405,28 @@ export function Estate() {
           <button aria-pressed={view === 'heir'} onClick={() => move('heir')}>
             Claim a share
           </button>
+          <button aria-pressed={view === 'guardian'} onClick={() => move('guardian')}>
+            Guardian
+          </button>
           <a href="/lab" target="_blank" rel="noreferrer">
             Evidence lab ↗
           </a>
         </nav>
+        <button
+          title={
+            plan || previous ? 'Save your cards and reload before switching wallets' : undefined
+          }
+          className={s.wallet}
+          disabled={!!busy || !!plan || !!previous}
+          onClick={() => run('Switching wallet', changeWallet)}
+        >
+          {external ? 'Disconnect Freighter' : 'Connect Freighter'}
+        </button>
         <span className={s.chip}>● Stellar Testnet</span>
       </header>
-      {view === 'welcome' ? (
+      {view === 'guardian' ? (
+        <Guardian />
+      ) : view === 'welcome' ? (
         <>
           <section className={s.hero}>
             <div>
@@ -325,10 +444,20 @@ export function Estate() {
                 <button onClick={() => move('owner')}>
                   {vault ? 'Return to vault' : 'Create a vault'} →
                 </button>
+                {saved && !vault && (
+                  <button
+                    className={s.light}
+                    disabled={!!busy}
+                    onClick={() => run('Restoring the ledger view', () => resume(saved))}
+                  >
+                    Resume vault
+                  </button>
+                )}
                 <button className={s.light} onClick={() => move('heir')}>
                   I have a card
                 </button>
               </div>
+              {activity}
             </div>
             <Artwork />
           </section>
@@ -361,14 +490,14 @@ export function Estate() {
                 <h2>My vault</h2>
                 {['Open a vault', 'Add test XLM', 'Choose heirs', 'Keep in touch'].map(
                   (text, i) => (
-                    <p key={text} className={step === i + 1 ? s.active : ''}>
+                    <p data-step={i} key={text} className={step === i + 1 ? s.active : ''}>
                       {step > i + 1 ? '✓' : i + 1} · {text}
                     </p>
                   ),
                 )}
                 {account && (
                   <details>
-                    <summary>Test wallet</summary>
+                    <summary>{external ? 'Freighter' : 'Test wallet'}</summary>
                     <code>{account}</code>
                   </details>
                 )}
@@ -400,6 +529,34 @@ export function Estate() {
                   {step === 1 && (
                     <>
                       <small>01 / Check-in interval</small>
+                      {(saved || account) && (
+                        <div className={s.review}>
+                          <p>Last vault · {saved ? short(saved) : 'Current account'}</p>
+                          <button
+                            onClick={() => run('Restoring the ledger view', () => resume(saved))}
+                          >
+                            Resume vault
+                          </button>
+                        </div>
+                      )}
+                      <details className={s.panel}>
+                        <summary>Find a vault by public ID</summary>
+                        <label>
+                          Vault address
+                          <input
+                            value={lookup}
+                            onChange={(e) => setLookup(e.target.value)}
+                            placeholder="C…"
+                          />
+                        </label>
+                        <button onClick={() => run('Reading owner records', () => resume(lookup))}>
+                          Find my vault
+                        </button>
+                        <p>
+                          Use your original Freighter account on any device. Disposable wallets work
+                          only during the same active session.
+                        </p>
+                      </details>
                       <h2>When can heirs claim?</h2>
                       <p>
                         Sealing your plan starts the clock. Each check-in restarts it. Once the
@@ -417,9 +574,9 @@ export function Estate() {
                         </select>
                       </label>
                       <p>
-                        A local, disposable Stellar account will be funded by Friendbot. This local
-                        wallet expires in two hours or when the server stops. Keep this tab open.
-                        Refreshing loses your draft and local controls.
+                        {external
+                          ? 'Freighter will ask you to sign with your funded Stellar Testnet account.'
+                          : 'Friendbot funds a disposable Testnet account. You can resume here until the local server stops or two hours pass. Use Freighter for access across devices.'}
                       </p>
                       <button
                         onClick={() => run('Funding a test account and opening your vault', create)}
@@ -442,21 +599,47 @@ export function Estate() {
                         />
                       </label>
                       <button
-                        disabled={
-                          !/^\d+(\.\d{1,7})?$/.test(amount) ||
-                          Number(amount) <= 0 ||
-                          Number(amount) > 100
-                        }
+                        disabled={!payable(amount)}
                         onClick={() => run('Confirming deposit', deposit)}
                       >
                         Deposit test XLM
                       </button>
-                      <p>Up to 100 XLM per rehearsal.</p>
+                      <p>
+                        Enter 0.001 to 100 XLM. The minimum ensures every allowed share can receive
+                        at least one stroop.
+                      </p>
                     </>
                   )}
                   {step === 3 && (
                     <>
                       <small>03 / Allocation</small>
+                      {replacing && (
+                        <div className={s.review}>
+                          Sealing a replacement invalidates every earlier card. Re-enter the entire
+                          split and give each heir their new card. The current plan remains active
+                          until confirmation.
+                          <div className={s.actions}>
+                            <button
+                              className={s.light}
+                              onClick={() => {
+                                setReplacing(false);
+                                setSealed(true);
+                                setPlan(previous);
+                                setPrevious(undefined);
+                                if (previous)
+                                  setHeirs(
+                                    previous.cards.map((c) => ({
+                                      label: c.label,
+                                      percent: String(c.shareBps / 100),
+                                    })),
+                                  );
+                              }}
+                            >
+                              Cancel replacement
+                            </button>
+                          </div>
+                        </div>
+                      )}
                       <h2>Who gets a share?</h2>
                       <p>
                         Use fictional names. The split must add up to 100%. Each card is a bearer
@@ -542,8 +725,31 @@ export function Estate() {
                             Review the split above. Sealing publishes a commitment on Stellar. Save
                             the cards below immediately after confirmation.
                           </p>
+                          <p>Share estimates at the current balance</p>
+                          {state &&
+                            plan.cards.map((c) => (
+                              <p key={c.label}>
+                                {c.label} · {preview(state, c.shareBps)} XLM
+                              </p>
+                            ))}
+                          <p>
+                            The last claim receives the remainder. Save the private backup before
+                            sealing if you need to restore printable cards. Anyone holding this file
+                            controls every share.
+                          </p>
+                          <p>
+                            <a
+                              download="aeon-private-backup.json"
+                              href={
+                                'data:application/json;charset=utf-8,' +
+                                encodeURIComponent(JSON.stringify(plan.cards.map((c) => c.qr)))
+                              }
+                            >
+                              Save private backup
+                            </a>
+                          </p>
                           <button onClick={() => run('Sealing your allocation', seal)}>
-                            Seal on Testnet
+                            {replacing ? 'Replace all cards' : 'Seal on Testnet'}
                           </button>
                         </>
                       )}
@@ -551,12 +757,17 @@ export function Estate() {
                   )}
                   {step === 4 && (
                     <>
-                      <small>04 / Active plan</small>
-                      <h2>Plan sealed</h2>
-                      <p>
-                        Give each person only their own card. If you lose your copy, this app cannot
-                        recreate it.
-                      </p>
+                      <small>04 / Estate dashboard</small>
+                      <h2>{state?.claimedBps === 10000 ? 'Estate settled' : 'Plan sealed'}</h2>
+                      {state && (
+                        <Dashboard
+                          status={state}
+                          cards={plan?.root === state.root ? plan.cards : undefined}
+                          vault={vault}
+                          external={external}
+                          execute={manage}
+                        />
+                      )}
                       {state && (
                         <p role="status">
                           {state.claimedBps
@@ -575,7 +786,7 @@ export function Estate() {
                         </button>
                         {state && !state.claimedBps && (
                           <>
-                            {!state.enrolled && (
+                            {!external && !state.enrolled && (
                               <button
                                 className={s.light}
                                 onClick={() => run('Registering passkey', enroll)}
@@ -589,22 +800,70 @@ export function Estate() {
                           </>
                         )}
                       </div>
-                      <p>
-                        Passkeys authorize this local service to sign your owner check-in. The chain
-                        verifies the owner account. After a first payout the estate stays unlocked.
-                      </p>
-                      {state && state.root !== plan?.root ? (
-                        <p role="alert" className={s.error}>
-                          Plan mismatch. Refresh the vault before sharing cards.
-                        </p>
+                      {state && !state.claimedBps && (
+                        <>
+                          <p>
+                            {external
+                              ? 'Confirm check-ins in Freighter.'
+                              : 'A passkey can authorize the local owner check-in.'}{' '}
+                            After the first payout the plan is locked.
+                          </p>
+                          <button
+                            className={s.light}
+                            onClick={() => {
+                              setPrevious(plan);
+                              setPlan(undefined);
+                              setSealed(false);
+                              setReplacing(true);
+                              if (!plan) setHeirs([{ label: '', percent: '' }]);
+                            }}
+                          >
+                            Edit split or replace cards
+                          </button>
+                        </>
+                      )}
+                      {state && plan && state.root === plan.root ? (
+                        <>
+                          <p>
+                            Give each heir only their own card. Store any private backup separately.
+                          </p>
+                          <div className={s.actions}>
+                            <button onClick={() => window.print()} className={s.light}>
+                              Print private cards
+                            </button>
+                            <a
+                              download="aeon-private-backup.json"
+                              href={
+                                'data:application/json;charset=utf-8,' +
+                                encodeURIComponent(JSON.stringify(plan.cards.map((c) => c.qr)))
+                              }
+                            >
+                              Save private backup
+                            </a>
+                          </div>
+                        </>
                       ) : (
-                        <button
-                          disabled={!state}
-                          onClick={() => window.print()}
-                          className={s.light}
-                        >
-                          Print private cards
-                        </button>
+                        state && (
+                          <>
+                            <p>
+                              Private cards are never saved in browser storage. Import your complete
+                              backup to view the allocation or issue a replacement before the first
+                              payout.
+                            </p>
+                            <label>
+                              Restore private backup
+                              <input
+                                type="file"
+                                accept=".json"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  e.target.value = '';
+                                  if (file) run('Verifying the backup', () => restore(file));
+                                }}
+                              />
+                            </label>
+                          </>
+                        )
                       )}
                     </>
                   )}
@@ -644,8 +903,11 @@ export function Estate() {
                 <small>Beneficiary</small>
                 <h2>Claim a share</h2>
                 <p>
-                  Use a separate browser profile for the heir. Your card signs a claim for a fresh
-                  local Testnet account.
+                  Use a separate profile. Your card signs a claim for{' '}
+                  {external
+                    ? 'your connected Freighter wallet'
+                    : 'a disposable local Testnet account'}
+                  .
                 </p>
                 <p>
                   The recipient address and share become public at payout. Your signing seed stays
@@ -659,8 +921,7 @@ export function Estate() {
                       <small>Confirmed on Stellar</small>
                       <h2>Received {paid.payout} XLM</h2>
                       <p>
-                        Paid to this session’s Testnet account. Save the transaction link before
-                        closing.
+                        Paid to the Testnet account below. Save the transaction link before closing.
                       </p>
                       <code>{review.recipient}</code>
                       <a
@@ -716,6 +977,9 @@ export function Estate() {
                         <div className={s.review}>
                           <h3>Your share · {formatShare(review.proof.shareBps)}</h3>
                           <p>
+                            Expected payout · {preview(review.state, review.proof.shareBps)} XLM
+                          </p>
+                          <p>
                             Card matches the sealed plan. The vault verifies the proof and signature
                             at payout.
                           </p>
@@ -728,9 +992,23 @@ export function Estate() {
                               Waiting for check-in window · {review.state.remaining}s remaining
                             </p>
                           ) : (
-                            <button onClick={() => run('Confirming your payout', claim)}>
-                              Claim test XLM
-                            </button>
+                            <>
+                              <div className={s.actions}>
+                                <button
+                                  className={s.light}
+                                  onClick={() => run('Simulating the claim', rehearse)}
+                                >
+                                  Rehearse without paying
+                                </button>
+                                <button
+                                  disabled={preview(review.state, review.proof.shareBps) === '0'}
+                                  onClick={() => run('Confirming your payout', claim)}
+                                >
+                                  Claim test XLM
+                                </button>
+                              </div>
+                              {rehearsed && <p role="status">{rehearsed}</p>}
+                            </>
                           )}
                         </div>
                       )}
@@ -744,8 +1022,11 @@ export function Estate() {
         </section>
       )}
       <footer>
-        Testnet only · No real assets or legal will. Local wallet access ends with the session or
-        server. Use fictional data.{' '}
+        <a href="/study" target="_blank" rel="noreferrer">
+          Run a usability trial ↗
+        </a>{' '}
+        · Testnet only · No real assets or legal will. Disposable wallet access ends with the
+        session or server. Use fictional data.{' '}
         <a href="/lab" target="_blank" rel="noreferrer">
           Inspect the technical demo ↗
         </a>

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
 import path from 'node:path';
 
@@ -90,6 +90,10 @@ async function runLive() {
   await action(owner, /Create a vault/, /Open Testnet/);
   await shot(owner, 'interval');
   await action(owner, /Open Testnet/, /Deposit test/);
+  const input = owner.getByLabel('Amount in XLM');
+  await input.fill('0.0000001');
+  assert.ok(await btn(owner, /Deposit test/).isDisabled());
+  await input.fill('10');
   await shot(owner, 'fund');
   await action(owner, /Deposit test/, /Prepare cards/);
   await owner.getByLabel('Name 1').fill('Test heir 473');
@@ -101,6 +105,23 @@ async function runLive() {
   await action(owner, /Prepare cards/, /Seal on Testnet/);
   await shot(owner, 'allocation');
   await action(owner, /Seal on Testnet/, /Enable passkey/);
+  const backup = decodeURIComponent(
+    (await owner.getByRole('link', { name: 'Save private backup' }).getAttribute('href')).split(
+      ',',
+    )[1],
+  );
+  await owner.reload();
+  await action(owner, /Resume vault/, /Enable passkey/);
+  assert.equal(await owner.getByRole('link', { name: 'Save card 1' }).count(), 0);
+  await owner
+    .getByLabel('Restore private backup')
+    .setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(backup),
+    });
+  await ready(owner, owner.getByRole('link', { name: 'Save card 1' }));
+  console.log('Owner controls restored on reload, backup checked');
   await action(owner, /Enable passkey/, /Check in with passkey/);
   await btn(owner, /Check in with passkey/).click();
   await ready(owner, owner.getByRole('link', { name: /Check-in/ }));
@@ -149,7 +170,23 @@ async function runLive() {
     mask: [heir.locator('textarea')],
     maskColor: '#143e38',
   });
+  const cli = spawnSync(
+    process.execPath,
+    ['packages/sdk/scripts/recover.ts', '--recipient', recipient],
+    { input: qr, encoding: 'utf8', timeout: 60000 },
+  );
+  assert.equal(cli.status, 0, cli.stderr);
+  const rehearsal = JSON.parse(cli.stdout);
+  assert.ok(
+    rehearsal.membershipVerified && rehearsal.localSignatureVerified && !rehearsal.submitted,
+  );
+  assert.equal(rehearsal.estimatedStroops, '60000000');
+  await writeFile(path.join(out, 'cli.json'), cli.stdout);
+  console.log('CLI verified separate card proof and estimated 6 XLM');
   await ready(heir, btn(heir, /Claim test/));
+  await btn(heir, /Rehearse without/).click();
+  await ready(heir, heir.getByText(/Simulation passed for 6 XLM/));
+  console.log('Read-only ledger simulation succeeded');
   await btn(heir, /Claim test/).click();
   await ready(heir, heir.getByText('Received 6 XLM'));
   await fit(heir);
@@ -169,13 +206,11 @@ async function runLive() {
   const bob = await page(390);
   await bob.goto(url);
   await action(bob, /I have a card/, /Check card/);
-  await bob
-    .getByLabel('Card file')
-    .setInputFiles({
-      name: 'card.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(second),
-    });
+  await bob.getByLabel('Card file').setInputFiles({
+    name: 'card.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(second),
+  });
   await action(bob, /Check card/, /Claim test/);
   const recipient2 = await bob.locator('details code').textContent();
   assert.notEqual(recipient2, recipient);
@@ -186,7 +221,8 @@ async function runLive() {
   assert.ok(!traffic.some((t) => t.includes(JSON.parse(second).s)));
   await btn(owner, /Refresh vault/).click();
   await owner.getByText('Claimed 100%').waitFor();
-  await owner.getByText('0 XLM', { exact: true }).waitFor();
+  await owner.locator('article').getByText('0 XLM', { exact: true }).waitFor();
+  await owner.locator('aside').getByText('0 XLM', { exact: true }).waitFor();
   await owner.screenshot({
     path: path.join(out, 'settled.png'),
     fullPage: true,
@@ -253,6 +289,19 @@ try {
 }
 async function regression() {
   const start = traffic.length;
+  const study = await page(390);
+  await study.goto(url + '/study');
+  assert.ok(await btn(study, /Start trial/).isDisabled());
+  await study.getByRole('checkbox').first().check();
+  await action(study, /Start trial/, /Finish trial/);
+  await btn(study, /Record help/).click();
+  await btn(study, /Finish trial/).click();
+  const sample = JSON.parse(await study.locator('pre').innerText());
+  assert.equal(sample.assists, 1);
+  await btn(study, /Clear/).click();
+  assert.equal(await study.locator('pre').count(), 0);
+  await fit(study);
+  await study.close();
   const p = await page(390);
   await p.goto(url);
   await fit(p);
