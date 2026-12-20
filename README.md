@@ -18,6 +18,10 @@ After the frozen install, run `pnpm portable` and open `apps/web/public/portable
 
 No Next.js service is needed for this version. The browser connects to Stellar for free test funding, transaction preparation, submission and confirmation. The two roles share one browser for this demonstration. The separate-profile flow below exercises the full owner controls.
 
+### What if the app is gone?
+
+Save the [standalone recovery file](http://localhost:3000/portable/recover.html) before going offline, or copy `apps/web/public/portable/recover.html` after building. Save one unclaimed JSON card separately. Close the app, stop the server, then open the recovery file directly. No AEON service is involved. See [the recovery guide](docs/RECOVERY.md) for trust boundaries and the CLI.
+
 ## How to run the demo
 
 Use Node 24 and pnpm 12.29.0. No environment variables or personal wallet are required for the guided demo. The web walkthrough uses the existing Testnet registry and the included circuit artifacts. It needs network access to Friendbot and Stellar RPC.
@@ -189,3 +193,7 @@ aeon/
 AEON’s original code uses the [MIT license](LICENSE). The compiled witness calculator includes GPL-3.0 templates. See [third-party notices and corresponding source](THIRD-PARTY.md).
 
 [Scope 23 device and restart tests](docs/DEVICE-TESTS.md) include the verified Testnet recovery, physical checks still pending, and reproducible local scripts.
+
+## Standalone verification records
+
+[Two live handoffs and the shutdown test](docs/PORTABLE-TRIALS.md) · [Late transfers and concurrency](docs/financial-checks.md)

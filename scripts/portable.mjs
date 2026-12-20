@@ -38,7 +38,10 @@ const assets =
   '";';
 const prover = await read(resolve(app, 'node_modules/snarkjs/build/snarkjs.min.js'));
 const digest = (text) => createHash('sha256').update(text).digest('base64');
-for (const [entry, title] of [['try', 'Two envelopes']]) {
+for (const [entry, title] of [
+  ['try', 'Two envelopes'],
+  ['recover', 'Recovery kit'],
+]) {
   const bundle = await build({
     stdin: {
       contents: `import {Buffer} from "buffer"; globalThis.Buffer=Buffer; require("./${entry}.tsx");`,
@@ -53,7 +56,13 @@ for (const [entry, title] of [['try', 'Two envelopes']]) {
     minify: true,
     define: { 'process.env.NODE_ENV': '"production"', AEON_ART: JSON.stringify(art) },
   });
-  const scripts = [assets, prover, bundle.outputFiles[0].text].map((s) =>
+  const qr =
+    entry === 'recover'
+      ? 'globalThis.__AEON_QR__="' +
+        (await base64(resolve(app, 'node_modules/zxing-wasm/dist/reader/zxing_reader.wasm'))) +
+        '";'
+      : '';
+  const scripts = [assets + qr, prover, bundle.outputFiles[0].text].map((s) =>
     s.replace(/<\/script/gi, '<\\/script').replace(/\r\n?/g, '\n'),
   );
   const security =

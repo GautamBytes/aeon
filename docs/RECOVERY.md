@@ -1,5 +1,17 @@
 # Collect a Testnet share without the website
 
+## Browser recovery kit
+
+1. Save the trusted `recover.html` in advance. From this checkout, use Node 24, `pnpm install --frozen-lockfile` and `pnpm portable`. The output lives in `apps/web/public/portable/`. Check its SHA-256 against the build output. Use only synthetic Testnet credentials.
+2. Open the file directly. Load a single unclaimed JSON card or an image of its QR. Use a temporary recipient or enter an existing funded Stellar Testnet G address. You never need a recovery phrase.
+3. **Verify offline** checks the proof against the commitment in the card and verifies the local signature. This alone cannot tell you whether the vault exists or the share was spent.
+4. **Check on Stellar** verifies the registry and current plan, reads the timer and spent flag, and simulates the claim when eligible. The browser sends the recipient, share, proof and recipient-bound signature to the Testnet RPC. It keeps the seed and private path local. A signed claim can be relayed to the chosen destination. A temporary address needs Friendbot funding. Wait for expiry and refresh if necessary.
+5. Confirm the exact recipient and amount before choosing Claim. An ephemeral signer covers the transaction fee using free test XLM. Save the public receipt. Temporary account keys are discarded when the tab closes. If confirmation is delayed, check the transaction by hash. Avoid creating another payment until you know the outcome.
+
+The original server and owner can be offline. Settlement still requires network access, available Stellar Testnet contracts, a funded destination and working fee funding. Archived contracts may need restoration. A Testnet reset can erase the state. A copied card can be used by someone else. Protect card files and delete unneeded test copies.
+
+## Command line
+
 You need the saved JSON **for one heir**, the original AEON project files and an active Stellar Testnet account you control. A printed QR contains this same JSON. Decode it locally. Treat the card as a bearer credential. Never send it to an online decoder or put its contents on a command line. A lab sample or a backup of the entire household is not an individual estate card.
 
 Use a trusted checkout with Node 24 and pnpm 12.29. The CLI reads the SDK, circuit artifacts and deployment record directly. It needs internet access to Stellar Testnet. No Next.js server, owner session, browser extension, wallet secret or contract compiler is required.

@@ -378,6 +378,20 @@ function Demo() {
           )}
         </div>
       </div>
+      <section className="challenge">
+        <Art name="mail" />
+        <div>
+          <h2>What if AEON disappears?</h2>
+          <p>
+            Run the live example. Save one unclaimed private card and this recovery file, then close
+            the demo. Open the recovery file in a fresh browser. You’ll need Stellar Testnet and
+            Friendbot to settle.
+          </p>
+          <a download="AEON-recover.html" href="./recover.html">
+            Save the recovery kit ↓
+          </a>
+        </div>
+      </section>
       <History items={history} />
     </Shell>
   );
