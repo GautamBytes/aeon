@@ -51,11 +51,35 @@ function receiptsFor(vault: string): Receipt[] {
 }
 
 async function loadCard(file: File) {
-  if (file.size > 8_000_000) throw Error('Choose a smaller image or the original JSON card.');
-  if (file.name.toLowerCase().endsWith('.json')) return file.text();
+  if (file.name.toLowerCase().endsWith('.json')) {
+    if (file.size > 16_384) throw Error('Choose one individual JSON card, not a backup.');
+    return file.text();
+  }
+  if (file.size > 25_000_000) throw Error('Choose a photo under 25 MB or the original JSON card.');
   const { prepareZXingModule, readBarcodes } = await import('zxing-wasm/reader');
   prepareZXingModule({ overrides: { locateFile: () => '/api/reader' } });
-  const codes = await readBarcodes(file, { formats: ['QRCode'], tryHarder: true });
+  const scan = (input: File | ImageData) => readBarcodes(input, { formats: ['QRCode'], tryHarder: true });
+  let codes = await scan(file);
+  if (!codes.length) {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const edge = Math.max(bitmap.width, bitmap.height);
+      for (const target of [1600, 1000]) {
+        if (edge <= target) continue;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round((bitmap.width * target) / edge));
+        canvas.height = Math.max(1, Math.round((bitmap.height * target) / edge));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) break;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        codes = await scan(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        if (codes.length) break;
+      }
+    } finally {
+      bitmap.close();
+    }
+  }
   if (codes.length !== 1)
     throw Error('Choose a clear photo of exactly one card or upload its JSON file.');
   return codes[0].text;
@@ -1013,7 +1037,7 @@ export function Estate() {
                       <small>Private recovery</small>
                       <h2>Read your card</h2>
                       <p>
-                        Choose a JSON card or a photo of one QR. Use only AEON Testnet cards. The
+                        Choose a JSON card or a photo of one QR (up to 25 MB). Use only AEON Testnet cards. The
                         local prover receives your proof inputs.
                       </p>
                       <label

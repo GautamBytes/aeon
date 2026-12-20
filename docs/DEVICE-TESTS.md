@@ -38,3 +38,11 @@ node scripts/reconnect.mjs --live
 ```
 
 The default ports are 36223 and 36231–36232. AEON_EVIDENCE selects the output directory. The second script uses an SDK key in memory. Neither script needs a real extension or physical device. On a timeout, check the transaction history before creating another test. One earlier harness attempt created a separate empty disposable vault before its local transaction-hash formatting assertion failed. The comparison was corrected to hex, and the complete rerun passed.
+
+## Follow-up · Mac and phone-camera checks
+
+On December 20, the owner completed the passkey prompt on the Mac. The [owner heartbeat](https://horizon-testnet.stellar.org/transactions/143dbd41cc06144b11afb673b84d830022df4f7fa65e634f511d0166e20d86f1) advanced the counter from 0 to 1 and reset the deadline by five minutes. The ledger verifies the owner transaction. It does not identify the biometric method.
+
+In a different vault, AEON initially rejected a 3000 × 3000 phone photograph of the screen because its 11,619,106 bytes exceeded the 8 MB input limit. The updated reader allows photos up to 25 MB, keeps individual JSON files limited to 16 KiB, and retries at reduced resolutions locally if no QR is detected. Chrome, Firefox and WebKit decoded the original file. Chrome matched the card to the sealed allocation and simulated 4 test XLM. The follow-up ledger read still showed 60% claimed and the 40% credential unspent. [Redacted rehearsal result](devices/phone-rehearsal.json).
+
+The photo was of a display, not a physical print. No photo or credential is part of the evidence. The remaining wallet acceptance check is an actual authorized Varial extension signing session on two physical devices. Never use these test credentials for real assets.

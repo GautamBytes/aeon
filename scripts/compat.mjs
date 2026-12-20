@@ -1,10 +1,16 @@
 import { chromium, firefox, webkit } from 'playwright';
 import axe from 'axe-core';
+import { createRequire } from 'node:module';
 import { strict as assert } from 'node:assert';
 import { writeFile, mkdir } from 'node:fs/promises';
 const url = 'http://localhost:' + Number(process.env.AEON_PORT || 3000);
 const out = process.env.AEON_EVIDENCE || 'output/verification';
 await mkdir(out, { recursive: true });
+const qr = createRequire(new URL('../apps/web/package.json', import.meta.url))('qrcode');
+const marker = 'AEON-SYNTHETIC-QR-'.repeat(25);
+const largePhoto = await qr.toBuffer(marker, { width: 1700, rendererOpts: { deflateLevel: 0 } });
+assert.ok(largePhoto.length > 8_000_000 && largePhoto.length < 25_000_000);
+
 async function drive(engine, channel) {
   const b = await engine.launch({ channel });
   const key = channel || engine.name(),
@@ -47,6 +53,14 @@ async function drive(engine, channel) {
     await scan('owner');
     await p.setViewportSize({ width: 390, height: 844 });
     await btn(/Claim a share/).click();
+    const upload = p.getByLabel('Card file');
+    await upload.setInputFiles({name:'large.png',mimeType:'image/png',buffer:largePhoto});
+    await p.waitForFunction(() => document.querySelector('textarea').value || document.querySelector('main [role=alert]'));
+    assert.equal(await p.locator('textarea').inputValue(),marker);
+    report.largePhotoBytes=largePhoto.length;
+    await upload.setInputFiles({name:'too-large.json',mimeType:'application/json',buffer:Buffer.alloc(16385)});
+    await p.getByText(/Choose one individual JSON card/).waitFor();
+    assert.equal(await p.locator('textarea').inputValue(),'');
     await p.locator('textarea').fill('{}');
     await btn(/Check card/).click();
     await p.locator('main [role=alert]').waitFor();

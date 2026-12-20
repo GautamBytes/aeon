@@ -1,0 +1,21 @@
+{
+  "photo": "phone photograph of a screen, original PNG",
+  "submitted": false,
+  "vault": "CCRR2NY7KISA5747J2V47TER2UOHO4D3DZNH3MWZFCMNDT7WD6QCZ6SE",
+  "shareBps": 4000,
+  "decoded": true,
+  "verifiedAt": "2026-12-20T12:46:12.316Z",
+  "matchesVault": true,
+  "simulationTestXLM": 4,
+  "claimedBpsAfter": 6000,
+  "spentAfter": false,
+  "balanceAfter": "4",
+  "seedInRequests": false,
+  "actions": [
+    "account",
+    "prove",
+    "status",
+    "rehearse",
+    "status"
+  ]
+}
