@@ -126,7 +126,8 @@ export function Dashboard({
                 },
                 card.shareBps,
               )}{' '}
-              XLM when rounded down. The last heir receives any remainder.
+              XLM when rounded down. The last heir receives the entire remaining balance, including
+              any late transfers. Never send funds directly after payouts begin.
             </p>
           )}
         </div>
@@ -204,7 +205,8 @@ export function Dashboard({
                 </select>
               </label>
               <p>
-                Shortening this period can open claims immediately.{' '}
+                Changing the interval restarts the timer now. Reducing grace or revoking a hold can
+                open claims immediately.{' '}
                 {external
                   ? 'Use the same wallet to reconnect.'
                   : 'Disposable accounts expire after two hours.'}

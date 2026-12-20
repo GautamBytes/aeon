@@ -15,7 +15,7 @@ Last reviewed 20 December 2026. The project is local and has not been submitted.
 
 - Share the [walkthrough](evidence/AEON-walkthrough.mp4) or [read-only viewer](evidence/index.html) after approval. A local link will not work for judges. Never expose the local signer.
 - Run the [study](VALIDATION.md) with consenting people and report mistakes and assistance as well as successes. Do not count automated checks as adoption.
-- Use a physical print, phone camera, hardware passkey and a real funded Freighter Testnet account on another device. Include any remaining limitations. The external signing test used a generated key.
+- Use a physical print, phone camera, hardware passkey and a real funded Varial Testnet account on another device. Include any remaining limitations. The external signing test used a generated key.
 - Be clear about Testnet scope, rounding, inactivity, copied cards, the temporary wallet and the manual maintenance needed for long-lived vaults. Avoid production security or legal guarantees.
 
 ## Basis for this checklist

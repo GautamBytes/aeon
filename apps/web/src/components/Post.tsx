@@ -111,7 +111,9 @@ export function Courier() {
       className={p.art}
       aria-expanded={open}
       aria-describedby={open ? 'aeon-letter' : undefined}
-      aria-label={open ? 'Close Gautam’s note' : 'Open Gautam’s note'}
+      aria-label={
+        open ? 'psst, tap me! Tap to close Gautam’s note' : 'psst, tap me! Open Gautam’s note'
+      }
       onClick={() => setOpen(!open)}
       onPointerMove={follow}
       onPointerLeave={() => {

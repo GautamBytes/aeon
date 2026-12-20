@@ -200,7 +200,7 @@ const BENCHMARKS = [
     operation: 'Combined AeonVault::claim_estate (Groth16 + ML-DSA-65 + payout)',
     cpu: '30,489,705',
     memory: '521,792 B',
-    notes: '30.5% of 100M Soroban tx CPU limit; ~0.0128 XLM fee on Testnet',
+    notes: 'Historical host measurement. See the saved claim receipt for its actual fee.',
   },
 ];
 
@@ -283,7 +283,7 @@ export function AeonStudio() {
     setLoadingDep(true);
     setDepError(null);
     try {
-      const res = await fetch('/api/deployment', { cache: 'no-store' });
+      const res = await fetch('/api/deployment', { cache: 'no-store',signal:AbortSignal.timeout(20000) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Failed to fetch deployment');
       invalidateProof();
@@ -292,7 +292,7 @@ export function AeonStudio() {
         setRecipient((prev) => prev || json.deployment.accounts.aliceHeir);
       }
     } catch (e) {
-      setDepError(e instanceof Error ? e.message : 'Failed to load deployment');
+      setDepError('The ledger snapshot could not be refreshed. Check your connection and retry.');
     } finally {
       setLoadingDep(false);
     }
@@ -617,7 +617,8 @@ export function AeonStudio() {
           {loadingDep && <div className="card">Loading Stellar Testnet deployment...</div>}
           {depError && (
             <div className="card">
-              <p className="status-fail">{depError}</p>
+              <p role="alert" className="status-fail">{depError}</p>
+              <button type="button" className="btn-secondary" onClick={()=>void loadDeployment()}>Retry snapshot</button>
             </div>
           )}
 
@@ -625,7 +626,7 @@ export function AeonStudio() {
             <>
               <div className={styles.caption}>
                 <h2>Inside the vault</h2>
-                <span>{live ? 'On-chain snapshot' : 'Saved receipt'}</span>
+                <span>{depError?'Last snapshot':live ? 'On-chain snapshot' : 'Saved receipt'}</span>
               </div>
               <div className="grid-4">
                 <div className="card card-gold">
@@ -980,7 +981,7 @@ export function AeonStudio() {
                 </div>
                 <div className="stat-sub" style={{ marginTop: 8 }}>
                   This draft exists only in the lab. To seal an estate on Stellar Testnet, start a
-                  new plan on the <a href="/">home page</a>.
+                  new plan on the <a style={{textDecoration:"underline"}} href="/">home page</a>.
                 </div>
               </div>
 

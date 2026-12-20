@@ -2,7 +2,7 @@
 
 What would someone need to collect their share if you stopped checking in? AEON lets an owner deposit test XLM and issue a private card to each heir. A second browser can read one card, check the sealed plan and receive that share after inactivity. The owner never gives the heir their account secret.
 
-**Testnet prototype only.** Use fictional labels. A copied card can be used by someone else. Inactivity does not establish death. This does not create a legal will. By default the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Freighter with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
+**Testnet prototype only.** Use fictional labels. A copied card can be used by someone else. Inactivity does not establish death. This does not create a legal will. By default the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Varial with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
 
 ## Try it with three browser profiles
 
@@ -68,15 +68,15 @@ The baseline CLI deployment recorded **five WASM builds** and **15 lifecycle rec
 
 ### Key Verified Testnet Transactions
 
-| Milestone | Transaction Hash | Result |
-| --- | --- | --- |
-| Deploy Standalone `Groth16Verifier` | [`8f2fa598...78c802bb`](https://stellar.expert/explorer/testnet/tx/8f2fa5984bb4f675708b0ef6e1a4e56010e721203b76a5cddd62a7ae78c802bb) | Live BN254 Groth16 verifier for RPC & on-chain proofs |
-| Deploy `ExternalRef` Vault (V1) | [`b7c5a079...ecfb3615`](https://stellar.expert/explorer/testnet/tx/52ff1788b96f4ceb3e6c604316756333f8cf700a998067b73d4c8127a8c997ee) | Vault bound to `AeonRegistry` track (`version = 1`), VK curve-checked |
-| Supply 5 XLM to Yield Pool | [`045d7996...78a6508f`](https://stellar.expert/explorer/testnet/tx/045d7996b1a843263abec3993192ce8ac5d39068a5056dbfbbbfd54e78a6508f) | Vault supplies tokens via `authorize_as_current_contract` |
-| Seal Hidden Beneficiary Root | [`6a5875e0...039a40b`](https://stellar.expert/explorer/testnet/tx/9dad90046d4690e4789aca5ea293307819634d0564ed7c864e513e41cdde6688) | 32-byte Poseidon root sealed (`0x2a859395...`) |
-| `secp256r1` Passkey Heartbeat | [`1a1d95e7...f2e13ea`](https://stellar.expert/explorer/testnet/tx/3a955b9ade1cc9a343f3fcfad05d93292c02252519c5dd8618786b95b9c5ca99) | P-256 signature verified; monotonic nonce incremented |
-| Atomic `CAP-85` V1 → V2 Upgrade | [`8614735c...88acd22d`](https://stellar.expert/explorer/testnet/tx/8614735c504b06d408e9cb84edfdc50a057eb396f86c5b4e2ebf373188acd22d) | Vault flipped to `v2`; `CAP-86` read `guardian_delay_secs = null` |
-| Live BN254 Groth16 + `ML-DSA-65` Claim | [`aa813cbe...31dd178f`](https://stellar.expert/explorer/testnet/tx/88aee9fef6ad2f421263ca42d62cccb1ff35fac0ae4104a796561ccfc69c8c5d) | **60,000,002 stroops** paid (60% of 10 XLM + yield unwind); yield pos = `0`; fee **0.0128450 XLM** (Ledger `6330764`) |
+| Milestone | Transaction | Result |
+|---|---|---|
+| Deploy verifier | [8f2fa598…78c802bb](https://horizon-testnet.stellar.org/transactions/8f2fa5984bb4f675708b0ef6e1a4e56010e721203b76a5cddd62a7ae78c802bb) | Standalone proof checks |
+| Deploy vault | [52ff1788…a8c997ee](https://horizon-testnet.stellar.org/transactions/52ff1788b96f4ceb3e6c604316756333f8cf700a998067b73d4c8127a8c997ee) | V1 external reference |
+| Supply 5 XLM | [045d7996…78a6508f](https://horizon-testnet.stellar.org/transactions/045d7996b1a843263abec3993192ce8ac5d39068a5056dbfbbbfd54e78a6508f) | Test yield adapter |
+| Seal beneficiary plan | [9dad9004…cdde6688](https://horizon-testnet.stellar.org/transactions/9dad90046d4690e4789aca5ea293307819634d0564ed7c864e513e41cdde6688) | Commitment `2f16e7e0f3c2…` |
+| P-256 heartbeat | [3a955b9a…b9c5ca99](https://horizon-testnet.stellar.org/transactions/3a955b9ade1cc9a343f3fcfad05d93292c02252519c5dd8618786b95b9c5ca99) | CLI software key |
+| Governed upgrade | [8614735c…88acd22d](https://horizon-testnet.stellar.org/transactions/8614735c504b06d408e9cb84edfdc50a057eb396f86c5b4e2ebf373188acd22d) | V1 to V2 |
+| First claim | [88aee9fe…c69c8c5d](https://horizon-testnet.stellar.org/transactions/88aee9fef6ad2f421263ca42d62cccb1ff35fac0ae4104a796561ccfc69c8c5d) | 60,000,001 stroops paid, fee 0.0138290 test XLM, ledger 6348192 |
 
 Live Testnet negative simulations also confirmed fail-closed rejection:
 - Double-claim replay rejected: `HostError: Error(Contract, #9)` (`NullifierAlreadySpent`)
@@ -109,7 +109,7 @@ pnpm verify
 
 `pnpm verify` runs the following checks. The final check needs the deployed Testnet state. Use `pnpm verify:local` to omit that RPC check.
 1. `pnpm contracts:build` — Compiles the test fixture and all 5 optimized `wasm32v1-none` Soroban contracts
-2. `pnpm contracts:test` — **52 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, VK curve checks, timelock-bypass & yield-detach guards)
+2. `pnpm contracts:test` — **60 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, VK curve checks, timelock-bypass & yield-detach guards)
 3. `pnpm sdk:test` — TypeScript strict typecheck + **7 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
 4. `pnpm web:build` — Next.js 15 typecheck and production build
 5. `pnpm verify:testnet` — Live read-only RPC verification against all 5 deployed Stellar Protocol 30 Testnet contracts (including yield pool `position_balance == 0`, registry V2 track hash parity, and live `Groth16Verifier::verify` BN254 pairing check)

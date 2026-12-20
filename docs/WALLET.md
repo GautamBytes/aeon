@@ -2,19 +2,19 @@
 
 ## Two Testnet paths
 
-Use a funded Stellar Testnet account in Freighter to retain control when a server restarts. Connect on the home page before opening a vault. Confirm the source, network, contract, operation and fee in your wallet. Save the public vault ID and private card backup separately. Reconnect to the same account and choose **My vault → Find a vault by public ID** to reopen on another device. The previous public ID is a convenience, not an ownership proof. A different account cannot act as the owner.
+Use a funded Stellar Testnet account in Varial to retain control when a server restarts. Connect on the home page before opening a vault. Confirm the source, network, contract, operation and fee in your wallet. Save the public vault ID and private card backup separately. Reconnect to the same account and choose **My vault → Find a vault by public ID** to reopen on another device. The previous public ID is a convenience, not an ownership proof. A different account cannot act as the owner.
 
 Alternatively, skip the extension to use the local disposable wallet. Each isolated browser profile gets one funded account. Server restart, two hours of elapsed session lifetime or cookie loss ends signing access. Never use this for real assets.
 
 ## Integration contract
 
-The [client adapter](../apps/web/src/lib/wallet.ts) selects the active wallet. The [route](../apps/web/src/app/api/estate/route.ts) accepts same-origin localhost JSON only. It prepares an unsigned transaction for an external G-address. The browser checks Testnet, account, operation count and transaction identity. The relay accepts signed envelopes for pending preparations for two minutes. The owner approves every external mutation. The adapter uses @stellar/freighter-api 6.0.2 for Freighter compatibility. Its publisher marks this package deprecated. Real extension acceptance and a supported successor path are release gates.
+The [client adapter](../apps/web/src/lib/wallet.ts) selects the active wallet. The [route](../apps/web/src/app/api/estate/route.ts) accepts same-origin localhost JSON only. It prepares an unsigned transaction for an external G-address. The browser checks Testnet, account, operation count and transaction identity. The relay accepts signed envelopes for pending preparations for two minutes. The owner approves every external mutation. The adapter now uses @stellar/varial-sdk 7.0.0. [Varial was previously named Freighter](https://stellar.org/blog/foundation-news/freighter-is-now-varial). The existing storage key is retained for continuity. Test the installed extension with disposable Testnet assets before claiming end-user wallet compatibility.
 
 Example using a funded Testnet wallet in the local Next.js client:
 
 ```ts
-import { connectFreighter, request } from '@/lib/wallet';
-const owner = await connectFreighter();
+import { connectVarial, request } from '@/lib/wallet';
+const owner = await connectVarial();
 const { vault } = await request<{vault:string}>('create', {seconds: 300});
 const status = await request<{owner:string}>('status', {vault});
 if (status.owner !== owner) throw Error('Different owner');

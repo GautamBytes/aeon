@@ -2,7 +2,7 @@
   "name": "aeon-workspace",
   "private": true,
   "version": "0.1.0",
-  "description": "AEON — Post-Quantum Living Trust & ZK-Sealed Digital Estate Vault on Stellar Protocol 30 (Bell)",
+  "description": "AEON \u2014 Post-Quantum Living Trust & ZK-Sealed Digital Estate Vault on Stellar Protocol 30 (Bell)",
   "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22.12.0"
@@ -20,9 +20,12 @@
     "verify:browser": "node scripts/journey.mjs",
     "verify:wallet": "cd apps/web && ../../packages/sdk/node_modules/.bin/tsx --test src/app/api/estate/wallet.test.mts",
     "verify:guardian": "node scripts/guardian.mjs",
-    "recover": "node packages/sdk/scripts/recover.ts"
+    "recover": "node packages/sdk/scripts/recover.ts",
+    "verify:compat": "node scripts/compat.mjs",
+    "verify:receipts": "node scripts/receipt-docs.mjs"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "playwright": "1.65.2"
   }
 }

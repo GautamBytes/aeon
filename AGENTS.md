@@ -27,7 +27,7 @@ This file documents the build, test, and verification commands for the AEON repo
    ```
    `pnpm verify` executes in order:
    - `pnpm contracts:build`: Compiles all 5 optimized `wasm32v1-none` Soroban contracts.
-   - `pnpm contracts:test`: 52 passed, 0 failed (`aeon-groth16-verifier`: 7, `aeon-p30-spike`: 7, `aeon-registry`: 3, `aeon-vault`: 17, `aeon-vault-v2`: 18).
+   - `pnpm contracts:test`: 60 passed, 0 failed (`aeon-groth16-verifier`: 7, `aeon-p30-spike`: 7, `aeon-registry`: 3, `aeon-vault`: 21, `aeon-vault-v2`: 22).
    - `pnpm sdk:test`: TypeScript `tsc --noEmit` exits 0; 7 Node tests pass.
    - `pnpm web:build`: TypeScript `tsc --noEmit` and `next build` exit 0.
    - `pnpm verify:testnet`: Confirms live Testnet state for:

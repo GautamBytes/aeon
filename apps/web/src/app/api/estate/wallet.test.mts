@@ -18,7 +18,7 @@ test('resume never funds a new wallet', async () => {
   assert.deepEqual(await r.json(), { address: '', vaults: [] });
   assert.equal(r.headers.get('Set-Cookie'), null);
 });
-test('read-only V2 status and an unsigned Freighter deployment from a public address', async () => {
+test('read-only V2 status and an unsigned Varial deployment from a public address', async () => {
   const dep = JSON.parse(readFileSync('../../deployments/testnet-latest.json', 'utf8'));
   const external = dep.accounts.owner;
   const r = await call({ action: 'status', vault: dep.contracts.aeonVault });

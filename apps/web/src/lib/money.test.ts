@@ -18,3 +18,9 @@ test('uses the original balance and assigns remainder to the final claim', () =>
   assert.equal(preview({ ...state, balance: '0.001' }, 1), '0.0000001');
   assert.equal(preview({ ...state, balance: '0.0000001' }, 6000), '0');
 });
+
+test('direct transfers after opening affect only the final share', () => {
+  const state = { balance: '0.0014', snapshot: '0.001', claimedBps: 6000 };
+  assert.equal(preview(state, 2500), '0.00025');
+  assert.equal(preview({ ...state, balance: '0.00115', claimedBps: 8500 }, 1500), '0.00115');
+});

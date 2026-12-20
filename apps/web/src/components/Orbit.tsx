@@ -201,7 +201,11 @@ export function Footer() {
         <button
           type="button"
           className={o.world}
-          aria-label="Send the planet some love"
+          aria-label={
+            happy
+              ? 'right back at you! Send the planet some love'
+              : 'give me a little love · Send the planet some love'
+          }
           aria-pressed={happy}
           onClick={() => setHappy(!happy)}
         >

@@ -6,7 +6,7 @@ import type { Card } from '@/lib/cards';
 import s from './Estate.module.css';
 
 import { Dashboard, type Status } from './Dashboard';
-import { connectFreighter, disconnectFreighter, freighterAddress, request } from '@/lib/wallet';
+import { connectVarial, disconnectVarial, varialAddress, request } from '@/lib/wallet';
 import { payable, preview } from '@/lib/money';
 import { Courier, PostIcon } from './Post';
 import { Navigation, Footer, Badge } from './Orbit';
@@ -68,6 +68,7 @@ export function Estate() {
   const [seconds, setSeconds] = useState(60);
   const [amount, setAmount] = useState('10');
   const [funded, setFunded] = useState(false);
+  const [checkingDeposit, checkDeposit] = useState(false);
   const [heirs, setHeirs] = useState([
     { label: 'Alice', percent: '60' },
     { label: 'Bob', percent: '40' },
@@ -84,7 +85,7 @@ export function Estate() {
   const [rehearsed, setRehearsed] = useState('');
   useEffect(() => {
     setSaved(recall(vaultKey));
-    setExternal(!!freighterAddress());
+    setExternal(!!varialAddress());
   }, []);
   const [qr, setQr] = useState('');
   const [review, setReview] = useState<Review>();
@@ -143,7 +144,7 @@ export function Estate() {
     if (
       !session.address ||
       data.owner !== session.address ||
-      (!freighterAddress() && !session.vaults.includes(selected))
+      (!varialAddress() && !session.vaults.includes(selected))
     )
       throw Error(
         'Use the original owner wallet or live local session. A public ID cannot restore expired disposable keys.',
@@ -152,6 +153,7 @@ export function Estate() {
     remember(selected);
     setHistory(receiptsFor(selected));
     setState(data);
+    checkDeposit(false);
     setFunded(Number(data.balance) > 0 || !!data.root);
     setSealed(!!data.root);
     setPlan(undefined);
@@ -161,16 +163,17 @@ export function Estate() {
     go('owner');
   }
   async function changeWallet() {
-    if (external) disconnectFreighter();
-    else await connectFreighter();
-    setExternal(!!freighterAddress());
-    setAccount(freighterAddress());
+    if (external) disconnectVarial();
+    else await connectVarial();
+    setExternal(!!varialAddress());
+    setAccount(varialAddress());
     setVault('');
     setState(undefined);
     setHistory([]);
     setPlan(undefined);
     setPrevious(undefined);
     setReplacing(false);
+    checkDeposit(false);
     setFunded(false);
     setSealed(false);
     changeQr('');
@@ -212,7 +215,17 @@ export function Estate() {
     record('Vault created', result.hash, result.vault);
   }
   async function deposit() {
+    const before = await request<Status>('status', { vault });
+    if (before.owner !== account) throw Error('Reconnect the owner before funding.');
+    if (Number(before.balance) > 0) {
+      setState(before);
+      setFunded(true);
+      setSealed(!!before.root);
+      throw Error('The vault already has a balance. No second deposit was sent.');
+    }
+    checkDeposit(true);
     const { hash } = await request<Receipt>('deposit', { amount, vault });
+    checkDeposit(false);
     record('Deposit', hash);
     setFunded(true);
     await refresh();
@@ -377,7 +390,7 @@ export function Estate() {
           onClick={() => run('Switching wallet', changeWallet)}
         >
           <Badge name="wallet" />
-          {external ? 'Disconnect Freighter' : 'Connect Freighter'}
+          {external ? 'Disconnect Varial' : 'Connect Varial'}
         </button>
       </Navigation>
       {view === 'guardian' ? (
@@ -486,7 +499,7 @@ export function Estate() {
                 </ol>
                 {account && (
                   <details>
-                    <summary>{external ? 'Freighter' : 'Test wallet'}</summary>
+                    <summary>{external ? 'Varial' : 'Test wallet'}</summary>
                     <code>{account}</code>
                   </details>
                 )}
@@ -559,8 +572,8 @@ export function Estate() {
                       </div>
                       <p className={s.tip}>
                         {external
-                          ? 'Confirm transactions in your funded Freighter Testnet wallet.'
-                          : 'Friendbot provides free test XLM. This temporary wallet lasts two hours or until the server stops. For access on another device, connect Freighter.'}
+                          ? 'Confirm transactions in your funded Varial Testnet wallet.'
+                          : 'Friendbot provides free test XLM. This temporary wallet lasts two hours or until the server stops. For access on another device, connect Varial.'}
                       </p>
                       <button
                         onClick={() => run('Funding a test account and opening your vault', create)}
@@ -581,7 +594,7 @@ export function Estate() {
                           Find my vault
                         </button>
                         <p>
-                          Use your original Freighter account on any device. Disposable wallets work
+                          Use your original Varial account on any device. Disposable wallets work
                           only during the same active session.
                         </p>
                       </details>
@@ -592,7 +605,7 @@ export function Estate() {
                       <small>02 / Funding</small>
                       <h2>Add test XLM</h2>
                       <p>
-                        Choose an amount from your {external ? 'Freighter' : 'temporary'} Testnet
+                        Choose an amount from your {external ? 'Varial' : 'temporary'} Testnet
                         wallet.
                       </p>
                       <label>
@@ -617,11 +630,39 @@ export function Estate() {
                         ))}
                       </div>
                       <button
-                        disabled={!payable(amount)}
+                        disabled={checkingDeposit || !payable(amount)}
                         onClick={() => run('Confirming deposit', deposit)}
                       >
                         Deposit test XLM
                       </button>
+                      {checkingDeposit && !busy && (
+                        <div className={s.review}>
+                          <p>
+                            Confirmation was interrupted. Check the ledger before retrying. This
+                            check never sends funds.
+                          </p>
+                          <button
+                            className={s.light}
+                            onClick={() =>
+                              run('Checking deposit', async () => {
+                                const status = await request<Status>('status', { vault });
+                                if (status.owner !== account)
+                                  throw Error('Use the original wallet.');
+                                setState(status);
+                                setFunded(Number(status.balance) > 0);
+                                setSealed(!!status.root);
+                                checkDeposit(false);
+                                if (Number(status.balance) === 0)
+                                  throw Error(
+                                    'No balance visible yet. Wait for pending transactions before retrying.',
+                                  );
+                              })
+                            }
+                          >
+                            Check deposit status
+                          </button>
+                        </div>
+                      )}
                       <p>
                         Enter 0.001 to 100 XLM. The minimum ensures every allowed share can receive
                         at least one stroop.
@@ -764,9 +805,10 @@ export function Estate() {
                               </p>
                             ))}
                           <p>
-                            The last claim receives the remainder. Save the private backup before
-                            sealing if you need to restore printable cards. Anyone holding this file
-                            controls every share.
+                            The last claim receives the full remaining balance. Do not send tokens
+                            directly to this address after payouts start. Save the private backup
+                            before sealing if you need to restore printable cards. Anyone holding
+                            this file controls every share.
                           </p>
                           <p>
                             <a
@@ -835,7 +877,7 @@ export function Estate() {
                         <>
                           <p>
                             {external
-                              ? 'Confirm check-ins in Freighter.'
+                              ? 'Confirm check-ins in Varial.'
                               : 'A passkey can authorize the local owner check-in.'}{' '}
                             After the first payout the plan is locked.
                           </p>
@@ -938,9 +980,7 @@ export function Estate() {
                 </div>
                 <p>
                   Use a separate profile. Your card signs a claim for{' '}
-                  {external
-                    ? 'your connected Freighter wallet'
-                    : 'a disposable local Testnet account'}
+                  {external ? 'your connected Varial wallet' : 'a disposable local Testnet account'}
                   .
                 </p>
                 <p>

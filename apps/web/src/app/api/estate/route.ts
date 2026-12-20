@@ -74,7 +74,7 @@ async function execute(session: Session, origin: string, body: Record<string, un
     try {
       await network.getAccount(address);
     } catch {
-      throw new RequestError('Use a funded Stellar Testnet account in Freighter.');
+      throw new RequestError('Use a funded Stellar Testnet account in Varial.');
     }
   }
   const { vault, action, nullifier, seconds } = body;
@@ -233,7 +233,7 @@ async function execute(session: Session, origin: string, body: Record<string, un
     case 'registerOptions':
     case 'heartbeatOptions':
     case 'register':
-      if (!state) throw new RequestError('Use Freighter directly to sign check-ins.');
+      if (!state) throw new RequestError('Use Varial directly to sign check-ins.');
       return passkeyAction(state, origin, vault, address, action, body.response);
     case 'heartbeat':
       if (state?.credential)
@@ -304,7 +304,7 @@ export async function POST(req: NextRequest) {
   const external = body.external;
   if (external !== undefined && external !== '') {
     if (typeof external !== 'string' || !StrKey.isValidEd25519PublicKey(external))
-      return fail('Invalid Freighter account.');
+      return fail('Invalid Varial account.');
     session = {
       signer: Keypair.fromPublicKey(external),
       busy: false,

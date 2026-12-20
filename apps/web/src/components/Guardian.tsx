@@ -1,11 +1,11 @@
 import { Friend } from './Friends';
 import { useState } from 'react';
-import { request, freighterAddress } from '@/lib/wallet';
+import { request, varialAddress } from '@/lib/wallet';
 import type { Status } from './Dashboard';
 import s from './Estate.module.css';
 
 export function Guardian() {
-  const [account, setAccount] = useState(freighterAddress);
+  const [account, setAccount] = useState(varialAddress);
   const [vault, setVault] = useState('');
   const [state, setState] = useState<Status>();
   const [seconds, setSeconds] = useState(300);
