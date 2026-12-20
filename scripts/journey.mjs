@@ -33,7 +33,14 @@ const traffic = [],
   errors = [];
 let browser, server;
 const btn = (p, name) => p.getByRole('button', { name }).first();
-const shot = (p, name) => p.screenshot({ path: path.join(out, name + '.png'), fullPage: true });
+const shot = async (p, name) => {
+  await p.evaluate(() => document.fonts.ready);
+  return p.screenshot({
+    path: path.join(out, name + '.png'),
+    fullPage: true,
+    animations: 'disabled',
+  });
+};
 async function page(width = 1376) {
   const p = await browser.newPage({
     viewport: { width, height: 900 },
@@ -113,13 +120,11 @@ async function runLive() {
   await owner.reload();
   await action(owner, /Resume vault/, /Enable passkey/);
   assert.equal(await owner.getByRole('link', { name: 'Save card 1' }).count(), 0);
-  await owner
-    .getByLabel('Restore private backup')
-    .setInputFiles({
-      name: 'backup.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(backup),
-    });
+  await owner.getByLabel('Restore private backup').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(backup),
+  });
   await ready(owner, owner.getByRole('link', { name: 'Save card 1' }));
   console.log('Owner controls restored on reload, backup checked');
   await action(owner, /Enable passkey/, /Check in with passkey/);

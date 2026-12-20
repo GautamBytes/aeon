@@ -1,4 +1,5 @@
 'use client';
+import {Mark} from './Post';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HeirSeal } from '@aeon/sdk';
@@ -525,7 +526,7 @@ export function AeonStudio() {
       <header className="header no-print">
         <div>
           <a href="/">← Back to AEON</a>
-          <h1 className="brand-title">AEON Testnet lab</h1>
+          <h1 className="brand-title"><Mark/> AEON Testnet lab</h1>
           <p className="brand-sub">
             Inspect a recorded Stellar Testnet estate and experiment with disposable
             credentials. Lab simulations never move funds. A live claim publishes the

@@ -1,3 +1,4 @@
+import {Mark} from './Post';
 import { useState } from 'react';
 import { request, freighterAddress } from '@/lib/wallet';
 import type { Status } from './Dashboard';
@@ -33,7 +34,7 @@ export function Guardian() {
   return (
     <section className={s.grid}>
       <aside>
-        <small>Trusted contact</small>
+        <Mark/><small>Trusted contact</small>
         <h2>Guardian</h2>
         <p>
           Only the designated account can delay a payout. You cannot change the split, collect funds

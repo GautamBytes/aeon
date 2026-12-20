@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/dm-sans';
+import '@fontsource/caveat/latin-700.css';
 import './globals.css';
 
 export const metadata: Metadata = {

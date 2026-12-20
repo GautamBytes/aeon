@@ -8,6 +8,8 @@ import s from './Estate.module.css';
 import { Dashboard, type Status } from './Dashboard';
 import { connectFreighter, disconnectFreighter, freighterAddress, request } from '@/lib/wallet';
 import { payable, preview } from '@/lib/money';
+import { Courier, Mark, PostIcon } from './Post';
+import { Motion } from './Motion';
 import { Guardian } from './Guardian';
 type Claim = Awaited<ReturnType<typeof import('@/lib/cards').prepareClaim>>;
 type Review = { proof: Claim; recipient: string; state: Status };
@@ -45,48 +47,6 @@ function receiptsFor(vault: string): Receipt[] {
   } catch {
     return [];
   }
-}
-
-function Artwork() {
-  return (
-    <svg className={s.art} aria-hidden="true" viewBox="0 0 500 380">
-      <defs>
-        <clipPath id="arch">
-          <path d="M40 362V202a210 195 0 0 1 420 0v160Z" />
-        </clipPath>
-      </defs>
-      <g clipPath="url(#arch)">
-        <rect width="500" height="380" fill="#133e39" />
-        <g stroke="#d9bd83" fill="none">
-          {Array.from({ length: 40 }, (_, i) => (
-            <circle key={i} cx="250" cy="177" r={58 + i * 5} strokeWidth=".55" />
-          ))}
-        </g>
-        <circle cx="250" cy="177" r="53" fill="#edc582" />
-        {[0, 1, 2].map((i) => (
-          <g key={i} transform={'translate(0 ' + i * 48 + ')'} fill="#133e39">
-            <path
-              d={
-                i === 1
-                  ? 'M0 190Q140 295 270 206T500 197V365H0Z'
-                  : 'M0 230Q100 122 233 202T500 169V365H0Z'
-              }
-            />
-            {Array.from({ length: 23 }, (_, j) => (
-              <path
-                key={j}
-                d={i === 1 ? 'M0 190Q140 295 270 206T500 197' : 'M0 230Q100 122 233 202T500 169'}
-                fill="none"
-                stroke={i === 1 ? '#88bba4' : '#e5c995'}
-                strokeWidth=".85"
-                transform={'translate(0 ' + j * 3.5 + ')'}
-              />
-            ))}
-          </g>
-        ))}
-      </g>
-    </svg>
-  );
 }
 
 async function loadCard(file: File) {
@@ -393,10 +353,11 @@ export function Estate() {
     </>
   );
   return (
-    <main className={s.app}>
+    <main className={s.app} data-home={view === 'welcome'}>
       <header className={s.top}>
         <button className={s.brand} onClick={() => move('welcome')} aria-label="AEON home">
-          ◒ AEON
+          <Mark />
+          aeon
         </button>
         <nav>
           <button aria-pressed={view === 'owner'} onClick={() => move('owner')}>
@@ -422,7 +383,7 @@ export function Estate() {
         >
           {external ? 'Disconnect Freighter' : 'Connect Freighter'}
         </button>
-        <span className={s.chip}>● Stellar Testnet</span>
+        <span className={s.chip}>Stellar Testnet</span>
       </header>
       {view === 'guardian' ? (
         <Guardian />
@@ -430,15 +391,33 @@ export function Estate() {
         <>
           <section className={s.hero}>
             <div>
-              <small>Digital inheritance · Testnet rehearsal</small>
-              <h1>
-                Leave a plan
+              <small className={s.tag}>Digital inheritance on Stellar</small>
+              <h1 aria-label="A little love, for later.">
+                <span aria-hidden="true">
+                  {Array.from('A little love,').map((c, i) => (
+                    <span className={s.glyph} key={i}>
+                      {c === ' ' ? ' ' : c}
+                    </span>
+                  ))}
+                </span>
                 <br />
-                they can <em>use.</em>
+                <em aria-hidden="true">
+                  for later.
+                  <svg viewBox="0 0 360 26" preserveAspectRatio="none">
+                    <path
+                      d="M5 19Q133 -2 351 10Q300 10 246 21"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </em>
               </h1>
               <p>
-                Set aside test XLM for the people you choose. Give each person a private card. They
-                can claim their share if you stop checking in.
+                Set aside test XLM for people you love. Give each person a private card to claim
+                their share if you stop checking in.
               </p>
               <div className={s.actions}>
                 <button onClick={() => move('owner')}>
@@ -459,9 +438,9 @@ export function Estate() {
               </div>
               {activity}
             </div>
-            <Artwork />
+            <Courier />
           </section>
-          <section className={s.steps}>
+          <section className={s.steps} aria-label="How it works">
             {[
               ['Set your shares', 'Choose who receives what. Keep names off the public ledger.'],
               [
@@ -474,7 +453,10 @@ export function Estate() {
               ],
             ].map(([title, copy], i) => (
               <div key={title}>
-                <small>0{i + 1}</small>
+                <div className={s.stamp}>
+                  <PostIcon index={i} />
+                  <small>Step 0{i + 1}</small>
+                </div>
                 <h3>{title}</h3>
                 <p>{copy}</p>
               </div>
@@ -482,10 +464,11 @@ export function Estate() {
           </section>
         </>
       ) : (
-        <section className={s.grid}>
+        <section key={view} className={s.grid}>
           {view === 'owner' ? (
             <>
               <aside>
+                <PostIcon index={step === 1 ? 2 : step === 2 ? 0 : 1} />
                 <small>Owner · Step {step} of 4</small>
                 <h2>My vault</h2>
                 {['Open a vault', 'Add test XLM', 'Choose heirs', 'Keep in touch'].map(
@@ -900,6 +883,7 @@ export function Estate() {
           ) : (
             <>
               <aside>
+                <PostIcon index={1} />
                 <small>Beneficiary</small>
                 <h2>Claim a share</h2>
                 <p>
@@ -918,7 +902,7 @@ export function Estate() {
                 <fieldset disabled={!!busy}>
                   {paid && review ? (
                     <>
-                      <small>Confirmed on Stellar</small>
+                      <small className={s.paid}>✓ Confirmed on Stellar</small>
                       <h2>Received {paid.payout} XLM</h2>
                       <p>
                         Paid to the Testnet account below. Save the transaction link before closing.
@@ -1022,13 +1006,19 @@ export function Estate() {
         </section>
       )}
       <footer>
+        <div className={s.credit}>
+          <span>
+            Made with <b>♥</b> by Gautam
+          </span>
+          <Motion />
+        </div>
         <a href="/study" target="_blank" rel="noreferrer">
           Run a usability trial ↗
         </a>{' '}
         · Testnet only · No real assets or legal will. Disposable wallet access ends with the
         session or server. Use fictional data.{' '}
         <a href="/lab" target="_blank" rel="noreferrer">
-          Inspect the technical demo ↗
+          Evidence lab ↗
         </a>
       </footer>
     </main>

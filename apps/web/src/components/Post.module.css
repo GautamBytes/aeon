@@ -1,0 +1,134 @@
+button.art.art,
+button.art.art:hover:not(:disabled) {
+  background: none;
+  box-shadow: none;
+  position: relative;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  display: block;
+  color: #211937;
+  isolation: isolate;
+}
+.art svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.hint {
+  position: absolute;
+  right: 1%;
+  bottom: 12%;
+  font: 700 clamp(21px, 2.2vw, 34px) / 1 'Caveat';
+  transform: rotate(-7deg);
+}
+.letter {
+  position: absolute;
+  display: grid;
+  gap: 12px;
+  inset: 12% 13% auto;
+  padding: 8%;
+  background: #fffbef;
+  border: 3px solid;
+  border-radius: 8px;
+  box-shadow: 6px 6px #211937;
+  text-align: left;
+  transform: rotate(-5deg);
+  font:
+    600 clamp(14px, 1.4vw, 20px) / 1.42 'DM Sans Variable',
+    sans-serif;
+  transform-origin: 50% 80%;
+}
+.letter span,
+.letter strong {
+  font: 700 clamp(24px, 2.7vw, 39px) / 1 'Caveat';
+  color: #5236cb;
+}
+.letter strong {
+  text-align: right;
+}
+.letter small {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+@media (max-width: 540px) {
+  .letter {
+    inset: 8% 8% auto;
+    padding: 6%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .float {
+    animation: bob 3.8s ease-in-out infinite;
+    transform-origin: 50% 50%;
+  }
+  .wave {
+    transform-origin: 0 15px;
+    animation: hello 1.3s 0.26s ease-in-out;
+  }
+  .spark {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: shine 3s ease-in-out infinite;
+  }
+  .art svg > g:nth-of-type(even) .spark {
+    animation-delay: -1.35s;
+  }
+  .eyes {
+    transform: translate(var(--dx, 0), var(--dy, 0));
+    transition: transform 0.12s ease-out;
+  }
+  .art:hover .wave {
+    animation: again 0.8s ease-in-out;
+  }
+  .art:hover .hint {
+    color: #5229e3;
+    transform: rotate(2deg) scale(1.08);
+  }
+  .art[aria-expanded='true'] .float {
+    animation-play-state: paused;
+  }
+  .hint {
+    transition:
+      color 0.18s,
+      transform 0.24s;
+  }
+  .letter {
+    animation: unfold 0.38s cubic-bezier(0.18, 0.96, 0.35, 1.24);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-10px) rotate(1.7deg);
+  }
+}
+@keyframes hello {
+  20%,
+  60% {
+    transform: rotate(-19deg);
+  }
+  40%,
+  80% {
+    transform: rotate(15deg);
+  }
+}
+@keyframes again {
+  25%,
+  75% {
+    transform: rotate(20deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes shine {
+  50% {
+    transform: rotate(19deg) scale(0.72);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(30px) rotate(6deg) scale(0.8);
+  }
+}

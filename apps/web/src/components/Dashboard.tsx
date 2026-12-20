@@ -23,7 +23,7 @@ export type Status = {
 const when = (n: number) => new Date(n * 1000).toLocaleString();
 const stamp = (n: number) =>
   new Date(n * 1000).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-const colors = ['#246557', '#be7b48', '#81947a', '#bfa360', '#594f7a'];
+const colors = ['#6650ef', '#f26e60', '#228568', '#e99d20', '#b03873'];
 
 export function Dashboard({
   status,
@@ -99,7 +99,7 @@ export function Dashboard({
           style={{
             background: stops
               ? 'conic-gradient(' + stops + ')'
-              : 'conic-gradient(#e9b774 ' + status.claimedBps / 100 + '%,#64857c 0)',
+              : 'conic-gradient(#ffdb48 ' + status.claimedBps / 100 + '%,#9079ff 0)',
           }}
         >
           <span>
