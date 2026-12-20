@@ -8,7 +8,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "node --test src/sdk.test.ts",
+    "test": "node --test src/sdk.test.ts src/recovery.test.ts",
     "typecheck": "tsc --noEmit",
     "demo:testnet": "node scripts/demo_testnet.ts",
     "verify:testnet": "node scripts/verify_testnet.ts"
