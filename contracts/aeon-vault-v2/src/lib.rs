@@ -49,6 +49,8 @@ pub struct VaultConfig {
     // --- New V2 fields unpacked via CAP-86 sparse deserialization ---
     pub guardian_delay_secs: Option<u64>,
     pub owner_pinned: Option<bool>,
+    pub guardian: Option<Address>,
+    pub hold_secs: Option<u64>,
 }
 
 #[contracterror]
@@ -70,6 +72,9 @@ pub enum VaultError {
     InsufficientVaultBalance = 13,
     YieldAdapterNotConfigured = 14,
     YieldPositionActive = 15,
+    PayoutTooSmall = 16,
+    GuardianUnavailable = 17,
+    InvalidHold = 18,
 }
 
 #[contractevent]
@@ -123,6 +128,7 @@ fn effective_unlock_at(cfg: &VaultConfig) -> u64 {
     cfg.last_heartbeat
         .saturating_add(cfg.inactivity_secs)
         .saturating_add(extra)
+        .saturating_add(cfg.hold_secs.unwrap_or(0))
 }
 
 fn build_claim_message(
@@ -212,6 +218,8 @@ impl AeonVaultV2 {
             yield_adapter: None,
             guardian_delay_secs: None,
             owner_pinned: Some(false),
+            guardian: None,
+            hold_secs: None,
         };
 
         env.storage().instance().set(&DataKey::VerificationKey, &vk);
@@ -222,6 +230,11 @@ impl AeonVaultV2 {
     /// Returns 2 to prove live CAP-85 fleet upgrade from V1 -> V2.
     pub fn version(_env: Env) -> u32 {
         2
+    }
+
+    pub fn renew_ttl(env: Env) {
+        let target = env.storage().max_ttl().min(INSTANCE_TTL_EXTEND);
+        env.storage().instance().extend_ttl(target, target);
     }
 
     pub fn get_config(env: Env) -> VaultConfig {
@@ -256,6 +269,44 @@ impl AeonVaultV2 {
     pub fn heartbeat_digest(env: Env) -> BytesN<32> {
         let cfg = load_config(&env);
         build_heartbeat_digest(&env, cfg.heartbeat_nonce).to_bytes()
+    }
+
+    pub fn set_guardian(env: Env, guardian: Option<Address>) -> Result<(), VaultError> {
+        let mut cfg = load_config(&env);
+        if cfg.estate_unlocked {
+            return Err(VaultError::EstateAlreadyUnlocked);
+        }
+        cfg.owner.require_auth();
+        if guardian.as_ref() == Some(&cfg.owner) {
+            return Err(VaultError::GuardianUnavailable);
+        }
+        cfg.guardian = guardian;
+        // Revoking a hold cancels its duration but cannot grant a second hold
+        // in the same check-in period.
+        cfg.hold_secs = cfg.hold_secs.map(|_| 0);
+        save_config(&env, &cfg);
+        Ok(())
+    }
+
+    pub fn emergency_hold(env: Env, seconds: u64) -> Result<(), VaultError> {
+        let mut cfg = load_config(&env);
+        if cfg.estate_unlocked {
+            return Err(VaultError::EstateAlreadyUnlocked);
+        }
+        if !cfg.root_sealed {
+            return Err(VaultError::BeneficiariesNotSealed);
+        }
+        let guardian = cfg.guardian.as_ref().ok_or(VaultError::GuardianUnavailable)?;
+        guardian.require_auth();
+        if !(1..=604_800).contains(&seconds)
+            || cfg.hold_secs.is_some()
+            || effective_unlock_at(&cfg).saturating_add(seconds) <= env.ledger().timestamp()
+        {
+            return Err(VaultError::InvalidHold);
+        }
+        cfg.hold_secs = Some(seconds);
+        save_config(&env, &cfg);
+        Ok(())
     }
 
     /// New V2 feature: owner configures an optional guardian grace delay on top of inactivity_secs.
@@ -317,6 +368,7 @@ impl AeonVaultV2 {
             return Err(VaultError::InsufficientVaultBalance);
         }
 
+        cfg.hold_secs = None;
         cfg.last_heartbeat = env.ledger().timestamp();
         cfg.heartbeat_nonce = cfg.heartbeat_nonce.saturating_add(1);
         save_config(&env, &cfg);
@@ -339,6 +391,7 @@ impl AeonVaultV2 {
         let now = env.ledger().timestamp();
         cfg.beneficiary_root = beneficiary_root.clone();
         cfg.root_sealed = true;
+        cfg.hold_secs = None;
         cfg.last_heartbeat = now;
         save_config(&env, &cfg);
 
@@ -360,6 +413,7 @@ impl AeonVaultV2 {
         cfg.owner.require_auth();
 
         let now = env.ledger().timestamp();
+        cfg.hold_secs = None;
         cfg.last_heartbeat = now;
         cfg.heartbeat_nonce = cfg.heartbeat_nonce.saturating_add(1);
         save_config(&env, &cfg);
@@ -389,6 +443,7 @@ impl AeonVaultV2 {
         env.crypto().secp256r1_verify(&pk, &digest, &signature);
 
         let now = env.ledger().timestamp();
+        cfg.hold_secs = None;
         cfg.last_heartbeat = now;
         cfg.heartbeat_nonce = cfg.heartbeat_nonce.saturating_add(1);
         save_config(&env, &cfg);
@@ -425,6 +480,7 @@ impl AeonVaultV2 {
         }
         cfg.owner.require_auth();
         cfg.inactivity_secs = new_inactivity_secs;
+        cfg.hold_secs = None;
         cfg.last_heartbeat = env.ledger().timestamp();
         save_config(&env, &cfg);
         Ok(())
@@ -489,6 +545,7 @@ impl AeonVaultV2 {
         ]);
         pool.submit(&self_addr, &self_addr, &self_addr, &reqs);
 
+        cfg.hold_secs = None;
         cfg.last_heartbeat = env.ledger().timestamp();
         save_config(&env, &cfg);
         Ok(pool.position_balance(&self_addr))
@@ -520,6 +577,7 @@ impl AeonVaultV2 {
         ];
         pool.submit(&self_addr, &self_addr, &self_addr, &reqs);
 
+        cfg.hold_secs = None;
         cfg.last_heartbeat = env.ledger().timestamp();
         save_config(&env, &cfg);
         Ok(token::Client::new(&env, &cfg.token).balance(&self_addr))
@@ -628,6 +686,11 @@ impl AeonVaultV2 {
 
         let current_bal = token_client.balance(&self_addr);
 
+        // Shares are hidden until claimed. One unit per basis point guarantees
+        // that even the smallest legal share is payable, in any claim order.
+        if new_claimed_bps == share_bps && cfg.unlocked_snapshot_balance < i128::from(MAX_BPS) {
+            return Err(VaultError::PayoutTooSmall);
+        }
         let raw_payout = cfg
             .unlocked_snapshot_balance
             .checked_mul(share_bps as i128)
@@ -642,12 +705,13 @@ impl AeonVaultV2 {
             raw_payout
         };
 
+        if payout <= 0 {
+            return Err(VaultError::PayoutTooSmall);
+        }
         cfg.claimed_bps = new_claimed_bps;
         save_config(&env, &cfg);
 
-        if payout > 0 {
-            token_client.transfer(&self_addr, &recipient, &payout);
-        }
+        token_client.transfer(&self_addr, &recipient, &payout);
 
         EstateClaimedEvent {
             vault: self_addr,
@@ -660,5 +724,47 @@ impl AeonVaultV2 {
         .publish(&env);
 
         Ok(payout)
+    }
+}
+
+#[cfg(test)]
+const EXPECTED_VERSION: u32 = 2;
+#[cfg(test)]
+use self::{AeonVaultV2 as AeonVault, AeonVaultV2Client as AeonVaultClient};
+#[cfg(test)]
+#[path = "../../aeon-vault/src/test.rs"]
+mod test;
+
+#[cfg(test)]
+mod guardian_tests {
+    use super::*;
+    use soroban_sdk::testutils::{Address as _, Ledger as _};
+
+    #[test]
+    fn only_the_guardian_can_hold_once_per_owner_check_in() {
+        let env = Env::default();
+        let (vault, owner, root) = super::test::guardian_fixture(&env);
+        let guardian = Address::generate(&env);
+        vault.seal_beneficiaries(&root);
+        assert_eq!(vault.try_set_guardian(&Some(owner.clone())), Err(Ok(VaultError::GuardianUnavailable)));
+        assert_eq!(vault.try_emergency_hold(&60), Err(Ok(VaultError::GuardianUnavailable)));
+        vault.set_guardian(&Some(guardian.clone()));
+        assert_eq!(env.auths()[0].0, owner);
+        assert_eq!(vault.try_emergency_hold(&0), Err(Ok(VaultError::InvalidHold)));
+        assert_eq!(vault.try_emergency_hold(&604_801), Err(Ok(VaultError::InvalidHold)));
+        vault.emergency_hold(&604_800);
+        assert_eq!(env.auths()[0].0, guardian);
+        assert_eq!(vault.seconds_until_unlock(), 604_860);
+        assert_eq!(vault.try_emergency_hold(&1), Err(Ok(VaultError::InvalidHold)));
+        vault.set_guardian(&None);
+        assert_eq!(vault.seconds_until_unlock(), 60);
+        vault.set_guardian(&Some(guardian));
+        assert_eq!(vault.try_emergency_hold(&1), Err(Ok(VaultError::InvalidHold)));
+        vault.heartbeat();
+        vault.emergency_hold(&60);
+        assert_eq!(vault.seconds_until_unlock(), 120);
+        env.ledger().with_mut(|l| l.timestamp += 120);
+        assert!(vault.is_unlocked_by_time());
+        assert_eq!(vault.try_emergency_hold(&60), Err(Ok(VaultError::InvalidHold)));
     }
 }

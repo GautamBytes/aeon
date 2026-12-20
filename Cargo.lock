@@ -54,6 +54,11 @@ version = "0.2.0"
 dependencies = [
  "aeon-groth16-verifier",
  "aeon-yield-adapter",
+ "hex",
+ "ml-dsa",
+ "p256",
+ "serde",
+ "serde_json",
  "soroban-sdk",
 ]
 

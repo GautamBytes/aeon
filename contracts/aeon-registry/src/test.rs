@@ -191,6 +191,9 @@ fn test_cap85_governed_fleet_upgrade_cap86_zero_migration_and_rollback() {
     assert!(cfg_v2.root_sealed);
     assert_eq!(cfg_v2.guardian_delay_secs, None);
     assert_eq!(cfg_v2.owner_pinned, None);
+    assert_eq!(cfg_v2.guardian, None);
+    assert_eq!(cfg_v2.hold_secs, None);
+    vault_a_v2.renew_ttl();
 
     // Activate new V2 feature: 30s guardian grace delay on top of 60s inactivity_secs = 90s total!
     vault_a_v2.heartbeat();
@@ -200,6 +203,13 @@ fn test_cap85_governed_fleet_upgrade_cap86_zero_migration_and_rollback() {
     // At +65s (past V1's 60s, but inside V2's 90s), vault is STILL protected!
     env.ledger().with_mut(|l| l.timestamp += 65);
     assert!(!vault_a_v2.is_unlocked_by_time());
+    assert_eq!(vault_a_v2.seconds_until_unlock(), 25);
+
+    let contact = Address::generate(&env);
+    vault_a_v2.set_guardian(&Some(contact.clone()));
+    vault_a_v2.emergency_hold(&120);
+    assert_eq!(vault_a_v2.seconds_until_unlock(), 145);
+    vault_a_v2.set_guardian(&None);
     assert_eq!(vault_a_v2.seconds_until_unlock(), 25);
 
     // At +90s total, Heir #1 (Alice, 60%) executes a REAL BN254 Groth16 + ML-DSA-65 claim on V2!
@@ -236,6 +246,9 @@ fn test_cap85_governed_fleet_upgrade_cap86_zero_migration_and_rollback() {
     );
     assert_eq!(payout, 3_000_000);
     assert_eq!(token_client.balance(&alice), 3_000_000);
+
+    assert_eq!(vault_a_v2.try_set_guardian(&Some(contact)), Err(Ok(aeon_vault_v2::VaultError::EstateAlreadyUnlocked)));
+    assert_eq!(vault_a_v2.try_emergency_hold(&120), Err(Ok(aeon_vault_v2::VaultError::EstateAlreadyUnlocked)));
 
     // 4. Guardian triggers instant 1-tx atomic ROLLBACK back to V1!
     let rolled = reg.rollback(&tag);

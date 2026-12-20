@@ -68,6 +68,7 @@ pub enum VaultError {
     InsufficientVaultBalance = 13,
     YieldAdapterNotConfigured = 14,
     YieldPositionActive = 15,
+    PayoutTooSmall = 16,
 }
 
 #[contractevent]
@@ -216,7 +217,11 @@ impl AeonVault {
         1
     }
 
-    /// Returns the full current vault configuration.
+    pub fn renew_ttl(env: Env) {
+        let target = env.storage().max_ttl().min(INSTANCE_TTL_EXTEND);
+        env.storage().instance().extend_ttl(target, target);
+    }
+
     pub fn get_config(env: Env) -> VaultConfig {
         load_config(&env)
     }
@@ -641,6 +646,11 @@ impl AeonVault {
 
         let current_bal = token_client.balance(&self_addr);
 
+        // Shares are hidden until claimed. One unit per basis point guarantees
+        // that even the smallest legal share is payable, in any claim order.
+        if new_claimed_bps == share_bps && cfg.unlocked_snapshot_balance < i128::from(MAX_BPS) {
+            return Err(VaultError::PayoutTooSmall);
+        }
         let raw_payout = cfg
             .unlocked_snapshot_balance
             .checked_mul(share_bps as i128)
@@ -656,13 +666,14 @@ impl AeonVault {
             raw_payout
         };
 
+        if payout <= 0 {
+            return Err(VaultError::PayoutTooSmall);
+        }
         cfg.claimed_bps = new_claimed_bps;
         save_config(&env, &cfg);
 
         // 6. Interaction: transfer exact share to recipient
-        if payout > 0 {
-            token_client.transfer(&self_addr, &recipient, &payout);
-        }
+        token_client.transfer(&self_addr, &recipient, &payout);
 
         EstateClaimedEvent {
             vault: self_addr,
@@ -678,5 +689,7 @@ impl AeonVault {
     }
 }
 
+#[cfg(test)]
+const EXPECTED_VERSION: u32 = 1;
 #[cfg(test)]
 mod test;

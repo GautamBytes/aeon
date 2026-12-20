@@ -291,11 +291,15 @@ impl AeonRegistry {
         if !env.executable_refs().has(&tag) {
             return Err(RegistryError::TrackNotFound);
         }
-        env.executable_refs()
-            .extend_ttl(&tag, REF_TTL_THRESHOLD, REF_TTL_EXTEND);
-        env.storage()
-            .instance()
-            .extend_ttl(INSTANCE_TTL_THRESHOLD, INSTANCE_TTL_EXTEND);
+        let target = env.storage().max_ttl().min(REF_TTL_EXTEND);
+        env.executable_refs().extend_ttl(&tag, target, target);
+        env.storage().instance().extend_ttl(target, target);
+        let persistent = env.storage().persistent();
+        for key in [RegistryKey::PreviousHash(tag.clone()), RegistryKey::PendingUpgrade(tag)] {
+            if persistent.has(&key) {
+                persistent.extend_ttl(&key, target, target);
+            }
+        }
         Ok(())
     }
 

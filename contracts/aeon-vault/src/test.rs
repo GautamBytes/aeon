@@ -177,7 +177,7 @@ fn test_full_3_heir_lifecycle_exact_split_and_zero_dust() {
     let (client, vault_id, owner, token_client, sac_admin, fx, root) =
         setup_vault(&env, 60, None);
 
-    assert_eq!(client.version(), 1);
+    assert_eq!(client.version(), super::EXPECTED_VERSION);
 
     // Fund owner and deposit 10,000,001 stroops (non-divisible by 10,000 to verify dust sweep!)
     sac_admin.mint(&owner, &10_000_001);
@@ -617,4 +617,74 @@ fn test_adversarial_constructor_rejects_off_curve_vk_g1() {
         AeonVault,
         (owner, sac.address(), 60u64, vk, None::<BytesN<65>>, None::<Address>),
     );
+}
+
+#[test]
+fn tiny_balance_preserves_claim_until_topped_up() {
+    let env = Env::default();
+    let (client, id, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+    admin.mint(&owner, &10_000);
+    client.deposit(&owner, &1);
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    let recipient = Address::generate(&env);
+    let h = &fx.heirs[0];
+    let n = decode_32(&env, &h.nullifier_hex);
+    let (pk, sig) = heir_sign_claim(&env, &client, h, &recipient, &n, h.share_bps);
+    let proof = heir_proof(&env, h);
+    for top_up in [0, 9998] {
+        if top_up > 0 { client.deposit(&owner, &top_up); }
+        assert_eq!(client.try_claim_estate(&recipient, &h.share_bps, &n, &pk, &sig, &proof), Err(Ok(VaultError::PayoutTooSmall)));
+        assert_eq!(client.get_config().claimed_bps, 0);
+        assert!(!client.get_config().estate_unlocked);
+        assert!(!client.is_nullifier_spent(&n));
+        assert_eq!(token.balance(&id), 1 + top_up);
+    }
+    client.deposit(&owner, &1);
+    assert_eq!(client.claim_estate(&recipient, &h.share_bps, &n, &pk, &sig, &proof), 6000);
+    assert_eq!(token.balance(&recipient), 6000);
+}
+
+#[test]
+fn reverse_order_sweeps_fractional_units_only_on_final_payment() {
+    let env = Env::default();
+    let (client, id, owner, token, admin, fx, root) = setup_vault(&env, 60, None);
+    admin.mint(&owner, &10_003);
+    client.deposit(&owner, &10_003);
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| l.timestamp += 60);
+    for (index, expected) in [(2, 1500), (1, 2500), (0, 6003)] {
+        let recipient = Address::generate(&env);
+        let h = &fx.heirs[index];
+        let n = decode_32(&env, &h.nullifier_hex);
+        let (pk, sig) = heir_sign_claim(&env, &client, h, &recipient, &n, h.share_bps);
+        let proof = heir_proof(&env, h);
+        assert_eq!(client.claim_estate(&recipient, &h.share_bps, &n, &pk, &sig, &proof), expected);
+        assert_eq!(token.balance(&recipient), expected);
+    }
+    assert_eq!(client.get_config().claimed_bps, 10_000);
+    assert_eq!(token.balance(&id), 0);
+}
+
+#[test]
+fn renew_instance_without_resetting_inheritance_timer() {
+    use soroban_sdk::testutils::storage::Instance;
+    let env = Env::default();
+    let (client, id, _, _, _, _, root) = setup_vault(&env, 60, None);
+    client.seal_beneficiaries(&root);
+    env.ledger().with_mut(|l| {
+        l.sequence_number += 200;
+        l.timestamp += 1000;
+    });
+    let ttl = || env.as_contract(&id, || env.storage().instance().get_ttl());
+    let before = ttl();
+    client.renew_ttl();
+    assert!(ttl() > before);
+    assert_eq!(client.seconds_until_unlock(), 0);
+}
+
+#[allow(dead_code)]
+pub(super) fn guardian_fixture(env: &Env) -> (AeonVaultClient<'_>, Address, BytesN<32>) {
+    let (vault, _, owner, _, _, _, root) = setup_vault(env, 60, None);
+    (vault, owner, root)
 }
