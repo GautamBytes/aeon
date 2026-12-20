@@ -25,7 +25,7 @@ Keep owner actions, receipts and card generation in order. Test the independent 
 |---|---|
 | 11 · Payout precision | Reject the first claim under 10,000 stroops. Enforce positive payouts, preview the snapshot split and give the last heir the exact remainder. Rust regressions cover top-up and reverse ordering. |
 | 12 · Resume | Restore controls from chain state and an active wallet. Restore cards only from an explicit private backup. |
-| 13 · Wallet | Varial integration and externally signed Testnet transactions. A physical extension session is still required for acceptance. |
+| 13 · Wallet | Varial integration and externally signed Testnet transactions. [Varial verification](devices/VARIAL.md) passed in Chromium. A second physical device remains untested. |
 | 14 · Replacement | Reseal the entire split before any payout. A superseded card fails the live root check. |
 | 15 · Dashboard | Inspect allocation, deadline, calendar event, receipts and storage lifetime. |
 | 16 · Guardian | Appoint, apply one bounded hold and revoke. The guardian cannot choose a recipient. |

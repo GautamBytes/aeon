@@ -1,5 +1,7 @@
 # AEON | Local engineering review
 
+Follow-up: [Varial verification](devices/VARIAL.md) supersedes the earlier limitation about extension signing below. Second-device verification remains open.
+
 20 December 2026 · Scope 26 · Started at b63cebc. The application and financial checks are in 75065ff and cb9b06c. This review changed no deployed contract, account or public state.
 
 ## Release decision

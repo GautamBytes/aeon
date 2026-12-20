@@ -8,7 +8,7 @@ Alternatively, skip the extension to use the local disposable wallet. Each isola
 
 ## Integration contract
 
-The [client adapter](../apps/web/src/lib/wallet.ts) selects the active wallet. The [route](../apps/web/src/app/api/estate/route.ts) accepts same-origin localhost JSON only. It prepares an unsigned transaction for an external G-address. The browser checks Testnet, account, operation count and transaction identity. The relay accepts signed envelopes for pending preparations for two minutes. The owner approves every external mutation. The adapter now uses @stellar/varial-sdk 7.0.0. [Varial was previously named Freighter](https://stellar.org/blog/foundation-news/freighter-is-now-varial). The existing storage key is retained for continuity. Test the installed extension with disposable Testnet assets before claiming end-user wallet compatibility.
+The [client adapter](../apps/web/src/lib/wallet.ts) selects the active wallet. The [route](../apps/web/src/app/api/estate/route.ts) accepts same-origin localhost JSON only. It prepares an unsigned transaction for an external G-address. The browser checks Testnet, account, operation count and transaction identity. The relay accepts signed envelopes for pending preparations for two minutes. The owner approves every external mutation. The adapter now uses @stellar/varial-sdk 7.0.0. [Varial was previously named Freighter](https://stellar.org/blog/foundation-news/freighter-is-now-varial). The existing storage key is retained for continuity. [Varial verification](devices/VARIAL.md) covers the extension owner path, including cancellation, signing and reconnecting. The fee warning and second-device limit are documented there.
 
 Example using a funded Testnet wallet in the local Next.js client:
 

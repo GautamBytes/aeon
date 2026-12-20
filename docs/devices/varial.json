@@ -1,0 +1,82 @@
+{
+  "provider": "Varial 5.54.0",
+  "origin": "http://localhost:3005",
+  "network": "Testnet",
+  "actions": [
+    {
+      "contract": "CBE2HU3NRR2VDDB64OUTE7TFSF3TZYX4KDNSLNV3D7Y7F3F377CVCVUP",
+      "method": "deploy_vault",
+      "hash": "ed8f428c5414228d45864aff767d0835c8e466f5470a838dbe1413c302c0b485",
+      "vault": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "matched": true,
+      "link": "https://horizon-testnet.stellar.org/transactions/ed8f428c5414228d45864aff767d0835c8e466f5470a838dbe1413c302c0b485",
+      "ledger": 6349644,
+      "utc": "2026-12-20T13:04:36Z",
+      "maxFeeStroops": "2595086",
+      "chargedStroops": "1384042"
+    },
+    {
+      "contract": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "method": "deposit",
+      "hash": "52f264abbba37a61b878775325c34a84d6690ec71d0105d35530ae94be8ee757",
+      "vault": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "matched": true,
+      "link": "https://horizon-testnet.stellar.org/transactions/52f264abbba37a61b878775325c34a84d6690ec71d0105d35530ae94be8ee757",
+      "ledger": 6349654,
+      "utc": "2026-12-20T13:05:26Z",
+      "maxFeeStroops": "1825226",
+      "chargedStroops": "714359"
+    },
+    {
+      "contract": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "method": "seal_beneficiaries",
+      "hash": "1156561f589f000ed820bbdc7edf635601e67e1e3d6b34226d4f34422a1a997c",
+      "vault": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "matched": true,
+      "link": "https://horizon-testnet.stellar.org/transactions/1156561f589f000ed820bbdc7edf635601e67e1e3d6b34226d4f34422a1a997c",
+      "ledger": 6349664,
+      "utc": "2026-12-20T13:06:16Z",
+      "maxFeeStroops": "1009703",
+      "chargedStroops": "4912"
+    },
+    {
+      "contract": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "method": "heartbeat",
+      "hash": "38305bbb16a607414a566db9284d574a8a34dc61c428ebdda3c0c104177ad1b0",
+      "vault": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "matched": true,
+      "link": "https://horizon-testnet.stellar.org/transactions/38305bbb16a607414a566db9284d574a8a34dc61c428ebdda3c0c104177ad1b0",
+      "ledger": 6349671,
+      "utc": "2026-12-20T13:06:51Z",
+      "maxFeeStroops": "1009458",
+      "chargedStroops": "4671"
+    },
+    {
+      "contract": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "method": "heartbeat",
+      "hash": "342afde36b0143fe4c7aa8f9ed651a7d03546e91038a068dc24ef16ad1618303",
+      "vault": "CA5ZY6EJQUEFEXG27XIR3SXCKOVLCKUAFQMN6JH73E2BOJZHZF3S5HUG",
+      "matched": true,
+      "link": "https://horizon-testnet.stellar.org/transactions/342afde36b0143fe4c7aa8f9ed651a7d03546e91038a068dc24ef16ad1618303",
+      "ledger": 6349685,
+      "utc": "2026-12-20T13:08:01Z",
+      "maxFeeStroops": "1009458",
+      "chargedStroops": "4671"
+    }
+  ],
+  "networkSeen": true,
+  "rejected": true,
+  "owner": "GAWR2UXGWM7UEVSUKIF3TATVUYPYBK7IP5JYKM5736FURMAYNEUY43J4",
+  "declined": {
+    "hash": "ac95ab7e70399de3f02d7c41fe9ceeae16977b88b14f62b5b02f24a2a4c7e567",
+    "status": 404
+  },
+  "balance": "10",
+  "claimedBps": 0,
+  "heartbeatNonce": 2,
+  "lastHeartbeat": 1797772081,
+  "feesStroops": 2112655,
+  "finalWalletTestXLM": "9989.7887345",
+  "reviewedAt": "2026-12-20T13:08:52.298Z",
+  "limits": "Disposable profile on one Mac. AEON disconnected, reloaded, reconnected and reopened the vault by ID. Testnet only. The wallet showed an insufficient-fee notice despite positive Horizon balance. Receipts independently checked."
+}

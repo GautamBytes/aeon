@@ -33,7 +33,7 @@ Soroban checks a Groth16 membership proof against the sealed allocation, verifie
 
 ## Important limits
 
-Only use the deposit flow. A direct transfer after payments start goes to the last claimant along with any rounding remainder. The CLI can operate independently of the website but still requires the project, a private credential, an active Testnet destination and the network. The disposable signer is a local demonstration. The current extension integration is Varial, formerly Freighter. The walkthrough predates that SDK update.
+Only use the deposit flow. A direct transfer after payments start goes to the last claimant along with any rounding remainder. The CLI can operate independently of the website but still requires the project, a private credential, an active Testnet destination and the network. The disposable signer is a local demonstration. The current extension integration is Varial, formerly Freighter. A separate [extension verification](devices/VARIAL.md) confirmed five signed owner operations including a check-in after reconnecting. The walkthrough predates that SDK update.
 
 ## Evidence and release checklist
 

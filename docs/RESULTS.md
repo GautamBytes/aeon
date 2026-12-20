@@ -26,4 +26,4 @@ A separate owner assigned a guardian, applied a five-minute hold through the gua
 
 ## Limits
 
-These are synthetic profiles. The QR was read from a rendered image. The external signing integration used a generated Testnet key in a separate run. No physical device, real extension session, human adoption, hosted CI or mainnet coverage is claimed. The previous Testnet deployment is recorded separately in deployments/testnet-legacy.json. Testnet receipts may expire.
+These are synthetic profiles. The QR was read from a rendered image. The external signing integration used a generated Testnet key in a separate run. A later [Varial extension trial](devices/VARIAL.md) verified five signed owner transactions and same-browser reconnection. No second-device restoration, human adoption, hosted CI or mainnet coverage is claimed. The previous Testnet deployment is recorded separately in deployments/testnet-legacy.json. Testnet receipts may expire.
