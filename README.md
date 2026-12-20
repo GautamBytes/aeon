@@ -179,3 +179,5 @@ aeon/
 ## License
 
 MIT — see [`LICENSE`](./LICENSE).
+
+[Scope 23 device and restart tests](docs/DEVICE-TESTS.md) include the verified Testnet recovery, physical checks still pending, and reproducible local scripts.

@@ -1,0 +1,54 @@
+{
+  "network": "testnet",
+  "receipts": [
+    {
+      "action": "create",
+      "hash": "3229513e960cab9cb797d21cf487728fda28fbf4dad526173a6d34d25fa1ca86"
+    },
+    {
+      "action": "deposit",
+      "hash": "917dcb36ca4f2b5d12e27adc4324cc94911a8dce45fdac0243a49400882ae520"
+    },
+    {
+      "action": "seal",
+      "hash": "0451170aa439d8301aff6ffe13edb8c3127c3840ca764b9e81db8315109fde4c"
+    },
+    {
+      "action": "heartbeat",
+      "hash": "379179f8d1c4ac09db2e95c18cf5e9440bd962b3d037cad0c0c8737b6ff13743"
+    },
+    {
+      "action": "claim",
+      "hash": "17969737b8952aa4d59939a8bf1206de6c73602dce1cab67ef1634a596d1aa22"
+    }
+  ],
+  "qr": [
+    {
+      "page": 2,
+      "dpi": 180,
+      "gray": true,
+      "match": true
+    },
+    {
+      "page": 1,
+      "dpi": 105,
+      "gray": true,
+      "match": true
+    },
+    {
+      "page": 1,
+      "dpi": 200,
+      "gray": false,
+      "match": true
+    }
+  ],
+  "depositRequests": 1,
+  "virtualPasskey": true,
+  "vault": "CCRR2NY7KISA5747J2V47TER2UOHO4D3DZNH3MWZFCMNDT7WD6QCZ6SE",
+  "pages": 2,
+  "expiredOwnerBlocked": true,
+  "cardPreservedOffline": true,
+  "credit": "6.0000000",
+  "claimHash": "17969737b8952aa4d59939a8bf1206de6c73602dce1cab67ef1634a596d1aa22",
+  "spareVerified": true
+}

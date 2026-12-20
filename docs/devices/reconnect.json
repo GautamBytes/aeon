@@ -1,0 +1,16 @@
+{
+  "network": "testnet",
+  "signer": "disposable SDK",
+  "receipts": [
+    {
+      "action": "create",
+      "hash": "10a1513e82d747df28aa87119119913d8bdab7797c74b6bf72e63fe7e7f2d181"
+    },
+    {
+      "action": "heartbeat",
+      "hash": "9cbf14155974564beedad7e20fe9acea2ffc9acd62149ca9964190faa31fa8af"
+    }
+  ],
+  "vault": "CBYRPLVB5U4QFHTYKVU6GI5ALSZL47B2BEPRKVLR5NMTEWSLNMEG76NO",
+  "heartbeatNonce": 1
+}

@@ -30,3 +30,6 @@ Run `pnpm exec playwright install firefox webkit` and use installed Chrome or se
 
 ## Field notebook
 Run `AEON_CHANNEL=chrome node scripts/study-check.mjs` at the project root with Playwright Firefox and WebKit installed. This runs synthetic local form checks, including an isolated in-memory consent branch. The only exported test file is practice mode and is discarded at browser teardown. No study counts or participants are produced. See [field notebook](features/study.md).
+
+## Scope 23 restart verification
+See [device checks](../../../docs/DEVICE-TESTS.md). Use node scripts/device-trial.mjs and node scripts/reconnect.mjs without flags to print help. The --live switch creates public Testnet state. Keep prints and credentials outside the repository and evidence. Use separate unused ports. The handoff test intentionally drops a deposit response after it has succeeded, restarts its isolated server, and leaves a second test share unclaimed. Testnet state is temporary. The extension onboarding check is separate. Never equate SDK, viewport, virtual authenticator or PDF tests with physical device acceptance.
