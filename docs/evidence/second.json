@@ -1,30 +1,30 @@
 {
-  "vault": "CD37T7HF5WCKULKWCDYQ4QMFBFHWLSWZEPASZNJYCV6JLD2KGISCHNGM",
+  "vault": "CAL7P53PUQM3HUMCI46CDBTXXVTC23CSCMWYH4IRRZKKBT27HBNTIIVO",
   "receipts": [
-    "bdab4326fe9b7016db6a04fcdaa45e98e7234b9ac092c6a6088d8e6469770a7f",
-    "bcfc932011659560e50aa058115783afa38467c7a9534871d277c4b10438c6d3",
-    "192d92d464a8949cd59b63f017f247c2349ff6a9668523708fc1467e4beec66b",
-    "6e339e950abc902803b18f15bf7f51337d9ca52d46dc46c042b60f70ca2b2617"
+    "79e99c12e0e3184f2415c7ec37d23d2595f4925fbe6f01f4fb5fc35f11f94833",
+    "f1a1f51aa52efaca194b08fe1e918899e75309f28dde29893f00e7d506bb5306",
+    "ebeb5ebb6784c9527604cf021d59082fdb77e77815ad360fce102c2f6ee9f70c",
+    "423bcec93d2bb3b0d02ae87275367d4957049508f68aa1836c7c218fbe02948a"
   ],
-  "tx": "https://horizon-testnet.stellar.org/transactions/715a85b295bd9691ec569a91a0113f46ae45b88cbeaceacb4d06d486f409c8b2",
+  "tx": "https://horizon-testnet.stellar.org/transactions/be25810135e02277755ec965336d58c2d808e8255fb4a69eb5821731ab97cad5",
   "credit": {
     "_links": {
       "operation": {
-        "href": "https://horizon-testnet.stellar.org/operations/27265693640601601"
+        "href": "https://horizon-testnet.stellar.org/operations/27266505389461505"
       },
       "succeeds": {
-        "href": "https://horizon-testnet.stellar.org/effects?order=desc&cursor=27265693640601601-2"
+        "href": "https://horizon-testnet.stellar.org/effects?order=desc&cursor=27266505389461505-2"
       },
       "precedes": {
-        "href": "https://horizon-testnet.stellar.org/effects?order=asc&cursor=27265693640601601-2"
+        "href": "https://horizon-testnet.stellar.org/effects?order=asc&cursor=27266505389461505-2"
       }
     },
-    "id": "0027265693640601601-0000000002",
-    "paging_token": "27265693640601601-2",
-    "account": "GAGTBD3Z4A7MVUOTENAEUGCRRYRTM6TEH67ACRHBXPO7OFRQNJ5W5OHY",
+    "id": "0027266505389461505-0000000002",
+    "paging_token": "27266505389461505-2",
+    "account": "GAJUGMTL2TQNNJ4CO3AY5TG5XSKVQJFLYUP5N2CPQ7D2A4WQYNUDGGKS",
     "type": "account_credited",
     "type_i": 2,
-    "created_at": "2026-12-20T11:11:41Z",
+    "created_at": "2026-12-20T11:27:26Z",
     "asset_type": "native",
     "amount": "4.0000000"
   }

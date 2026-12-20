@@ -4,7 +4,7 @@
 
 ## Main rehearsal
 
-The owner created `CD37T7HF5WCKULKWCDYQ4QMFBFHWLSWZEPASZNJYCV6JLD2KGISCHNGM`, deposited 10 test XLM, sealed a 60/40 plan and refreshed the page. The same session regained control and imported the private card backup. A virtual WebAuthn credential authorized a local wallet check-in. Another browser profile loaded the QR, the independent CLI verified membership while locked, and the browser simulated the payout after unlock. Horizon confirmed separate 6 and 4 test XLM credits. The owner saw 100% claimed and a zero balance. The first credential could not be reused.
+The owner created `CAL7P53PUQM3HUMCI46CDBTXXVTC23CSCMWYH4IRRZKKBT27HBNTIIVO`, deposited 10 test XLM, sealed a 60/40 plan and refreshed the page. The same session regained control and imported the private card backup. A virtual WebAuthn credential authorized a local wallet check-in. Another browser profile loaded the QR, the independent CLI verified membership while locked, and the browser simulated the payout after unlock. Horizon confirmed separate 6 and 4 test XLM credits. The owner saw 100% claimed and a zero balance. The first credential could not be reused.
 
 ## Guardian and replacement trial
 
@@ -12,17 +12,17 @@ A separate owner assigned a guardian, applied a five-minute hold through the gua
 
 ## Receipts
 
-- [Create vault](https://horizon-testnet.stellar.org/transactions/bdab4326fe9b7016db6a04fcdaa45e98e7234b9ac092c6a6088d8e6469770a7f)
-- [Fund 10 test XLM](https://horizon-testnet.stellar.org/transactions/bcfc932011659560e50aa058115783afa38467c7a9534871d277c4b10438c6d3)
-- [Seal shares](https://horizon-testnet.stellar.org/transactions/192d92d464a8949cd59b63f017f247c2349ff6a9668523708fc1467e4beec66b)
-- [Check in](https://horizon-testnet.stellar.org/transactions/6e339e950abc902803b18f15bf7f51337d9ca52d46dc46c042b60f70ca2b2617)
-- [Collect 6 test XLM](https://horizon-testnet.stellar.org/transactions/14432aaccb29f1e91f12cf7530b5bd85ac5097ea8f59f2c60e373fdff45bd061/effects)
-- [Collect 4 test XLM](https://horizon-testnet.stellar.org/transactions/715a85b295bd9691ec569a91a0113f46ae45b88cbeaceacb4d06d486f409c8b2/effects)
-- [Guardian hold](https://horizon-testnet.stellar.org/transactions/849a19a88e92f6edd76077be89adb892f3032416cd0394dc0fe3b10f69632a46)
-- [Revoke guardian](https://horizon-testnet.stellar.org/transactions/3861639581fe0f3890658900e294b975bb6ad18bb917ecdb00bfb2a047a1d521)
-- [Renew storage](https://horizon-testnet.stellar.org/transactions/fdcbdaf4500874a707c658899fe49cffeed8aa881d9baf730cb6c541ee26660c)
-- [Replace cards](https://horizon-testnet.stellar.org/transactions/c9f5dce4a7a0b5c08f56135a54d392eb4369f9322c94fdf28e3cb30816e2d5ed)
-- [Independent CLI payment](https://horizon-testnet.stellar.org/transactions/32b17691306e5aa667ae557e4217ecb82a20406eee9eb22d92bb6a2e9cbaf81a/effects)
+- [Create vault](https://horizon-testnet.stellar.org/transactions/79e99c12e0e3184f2415c7ec37d23d2595f4925fbe6f01f4fb5fc35f11f94833)
+- [Fund 10 test XLM](https://horizon-testnet.stellar.org/transactions/f1a1f51aa52efaca194b08fe1e918899e75309f28dde29893f00e7d506bb5306)
+- [Seal shares](https://horizon-testnet.stellar.org/transactions/ebeb5ebb6784c9527604cf021d59082fdb77e77815ad360fce102c2f6ee9f70c)
+- [Check in](https://horizon-testnet.stellar.org/transactions/423bcec93d2bb3b0d02ae87275367d4957049508f68aa1836c7c218fbe02948a)
+- [Collect 6 test XLM](https://horizon-testnet.stellar.org/transactions/be5b1d741f6b0457f722229b984c3d2ea17d12ce11a4b4282dc91ef6a94d5c4e/effects)
+- [Collect 4 test XLM](https://horizon-testnet.stellar.org/transactions/be25810135e02277755ec965336d58c2d808e8255fb4a69eb5821731ab97cad5/effects)
+- [Guardian hold](https://horizon-testnet.stellar.org/transactions/e1c7cb9972982c4cd437ab21dde17f0a2a4b9532ff33272a3ff337c26820de60)
+- [Revoke guardian](https://horizon-testnet.stellar.org/transactions/e83a5a43f9170a89296e1dd471cfbb6b2de1f481ee12eeb6e41628ec499a190e)
+- [Renew storage](https://horizon-testnet.stellar.org/transactions/74dc88c8c0e00bf4bcd1ff75d584336afb3443f342482a9cbc6c2665525f02aa)
+- [Replace cards](https://horizon-testnet.stellar.org/transactions/3178916bfedcca58df2ae4eaaa600b93cf43977f8155cc1964c106300bacbeea)
+- [Independent CLI payment](https://horizon-testnet.stellar.org/transactions/c0d7422b563d99c0da7ccc20379bd459dce46a2fc255706ba1ec3b51803773ef/effects)
 
 ## Limits
 
