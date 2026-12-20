@@ -5,10 +5,11 @@
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./protection": "./src/protection.ts"
   },
   "scripts": {
-    "test": "node --test src/sdk.test.ts src/recovery.test.ts src/soroban.test.ts",
+    "test": "node --test src/sdk.test.ts src/recovery.test.ts src/soroban.test.ts src/protection.test.ts",
     "typecheck": "tsc --noEmit",
     "demo:testnet": "node scripts/demo_testnet.ts",
     "verify:testnet": "node scripts/verify_testnet.ts"
@@ -18,6 +19,7 @@
     "@noble/post-quantum": "^0.5.4",
     "@stellar/stellar-sdk": "^17.4.0",
     "circomlibjs": "^0.1.7",
+    "jose": "^6.3.1",
     "snarkjs": "^0.7.5"
   },
   "devDependencies": {

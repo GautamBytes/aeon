@@ -23,7 +23,9 @@
     "recover": "node packages/sdk/scripts/recover.ts",
     "verify:compat": "node scripts/compat.mjs",
     "verify:receipts": "node scripts/receipt-docs.mjs",
-    "portable": "node scripts/portable.mjs"
+    "portable": "node scripts/portable.mjs",
+    "storage:status": "cd apps/web && ../../packages/sdk/node_modules/.bin/tsx storage-check.mts",
+    "verify:protected": "node scripts/protected-handoff.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

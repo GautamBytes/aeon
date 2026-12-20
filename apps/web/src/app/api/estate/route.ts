@@ -1,3 +1,4 @@
+import { inspectStorage } from './storage';
 import { payable, stroops } from '../../../lib/money';
 import { prepare, submit } from './external';
 import { formatXlm as xlm, distributable } from './amounts';
@@ -8,7 +9,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   Address,
   Asset,
-  Contract,
   type xdr,
   Keypair,
   Networks,
@@ -145,7 +145,7 @@ async function execute(session: Session, origin: string, body: Record<string, un
     }>(network, address, vault, 'get_config');
   if (action === 'status' || action === 'claim' || action === 'rehearse') {
     if (action === 'status') {
-      const [cfg, remaining, balance, spent, ttl] = await Promise.all([
+      const [cfg, remaining, balance, spent, storage] = await Promise.all([
         read(),
         simulateRead<bigint>(network, address, vault, 'seconds_until_unlock'),
         simulateRead<bigint>(network, address, vault, 'total_estate_value'),
@@ -154,13 +154,7 @@ async function execute(session: Session, origin: string, body: Record<string, un
               bytesScVal(hex(nullifier, 32)),
             ])
           : false,
-        network
-          .getLedgerEntries(new Contract(vault).getFootprint())
-          .then((r) => {
-            const expiry = r.entries[0]?.liveUntilLedgerSeq;
-            return expiry === undefined ? null : Math.max(0, expiry - r.latestLedger);
-          })
-          .catch(() => null),
+        nullifier ? null : inspectStorage(network, vault, ownerRef, TRACK).catch(() => null),
       ]);
       return {
         root: cfg.root_sealed ? Buffer.from(cfg.beneficiary_root).toString('hex') : '',
@@ -176,7 +170,8 @@ async function execute(session: Session, origin: string, body: Record<string, un
         guardian: cfg.guardian ?? null,
         guardianDelay: Number(cfg.guardian_delay_secs ?? 0),
         holdSecs: Number(cfg.hold_secs ?? 0),
-        ttlLedgers: ttl,
+        storage,
+        ttlLedgers: storage?.until.vault == null ? null : Math.max(0, storage.until.vault - storage.ledger),
         legacy,
         lastHeartbeat: Number(cfg.last_heartbeat),
         enrolled: Boolean(state?.credential),

@@ -62,13 +62,38 @@ for (const engine of live || ci ? [chromium] : [chromium, firefox, webkit]) {
       assert.ok(await p.getByText('Offline simulation', { exact: true }).isVisible());
       await p.reload();
     }
+    const protectedMode = live && process.argv.includes('--protected');
+    const codes = [];
+    if (protectedMode) await p.getByLabel('Protect these cards').check();
+    async function unlock(i) {
+      if (!protectedMode) return;
+      assert.equal(await p.locator('.aeon-lock code').count(), 0);
+      await p.getByLabel('Unlock code').fill(codes[1 - i]);
+      await btn(/Unlock card/).click();
+      await p.getByText(/Could not unlock/).waitFor({ timeout: 5000 });
+      await p.getByLabel('Unlock code').fill(codes[i]);
+      await btn(/Unlock card/).click();
+      log('Crossed codes refused. Matching code accepted.');
+    }
     await step(live ? /Run on Stellar/ : /90-second/);
+    if (protectedMode) {
+      for (const n of [1, 2]) {
+        await step(new RegExp('Show code ' + n));
+        codes.push(await p.locator('.aeon-lock code').innerText());
+        await step(new RegExp('Hide code ' + n));
+      }
+      assert.notEqual(codes[0], codes[1]);
+      await shot('protected');
+    }
     await step(/Alex.*Open/);
+    await unlock(0);
     await step(live ? /Claim 6 XLM/ : /Simulate 6 XLM/);
     await step(/Alex.*Try again/);
+    await unlock(0);
     await p.getByText(/Already claimed/).waitFor({ timeout: 45000 });
     await shot('replay');
     await step(/Sam.*Open/);
+    await unlock(1);
     await step(live ? /Claim 4 XLM/ : /Simulate 4 XLM/);
     await p.locator('.success,.notice[role=alert]').first().waitFor({ timeout: 95000 });
     assert.equal(await p.getByRole('alert').count(), 0);

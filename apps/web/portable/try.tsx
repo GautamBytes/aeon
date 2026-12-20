@@ -4,11 +4,20 @@ import { Art, Shell, Split, History, ErrorNote, problem, type Receipt } from './
 import { wallet, inspect, type Claim } from './chain';
 import { makePair, proveCard } from './proof';
 
+import {
+  ProtectionSetup,
+  Delivery,
+  Unlock,
+  plainSettings,
+  protectCards,
+  type ProtectedCard,
+} from '../src/components/Protection';
+
 type Mode = 'choose' | 'live' | 'practice';
 type Wallet = ReturnType<typeof wallet>;
 const names = ['Alex', 'Sam'];
 type Participant = { wallet: Wallet; card: string; proof?: Claim };
-type Vault = { id: string; people: Participant[] };
+type Vault = { id: string; people: Participant[]; protectedCards?: ProtectedCard[] };
 const short = (s: string) => s.slice(0, 8) + '…' + s.slice(-6);
 function Demo() {
   const [mode, setMode] = useState<Mode>('choose');
@@ -22,7 +31,13 @@ function Demo() {
   const [spent, blocked] = useState<number | null>(null);
   const [history, record] = useState<Receipt[]>([]);
   const [live, setLive] = useState<Vault>();
-  const setup = useRef<{ owner: Wallet; heirs: Wallet[]; cards?: [string, string] } | null>(null);
+  const [settings, setSettings] = useState(plainSettings);
+  const setup = useRef<{
+    owner: Wallet;
+    heirs: Wallet[];
+    plan?: { root: string; vault: Vault };
+  } | null>(null);
+  const selectionId = useRef(0);
   const lock = useRef(false);
   const add = (label: string, hash: string) =>
     record((items) => (items.some((r) => r.hash === hash) ? items : [...items, { label, hash }]));
@@ -69,24 +84,43 @@ function Demo() {
     status('Depositing 10 test XLM…');
     add('10 XLM deposited', await owner.deposit(vault));
     status('Making two private cards in this browser…');
-    const cards = (session.cards ??= await makePair(vault, first * 100));
+    if (!session.plan) {
+      const cards = await makePair(vault, first * 100);
+      const protectedCards = settings.enabled
+        ? await protectCards(cards, settings.twoPart)
+        : undefined;
+      session.plan = {
+        root: JSON.parse(cards[0]).r,
+        vault: {
+          id: vault,
+          protectedCards,
+          people: heirs.map((wallet, i) => ({
+            wallet,
+            card: protectedCards ? protectedCards[i].text : cards[i],
+          })),
+        },
+      };
+    }
     status('Sealing the split on Stellar…');
-    add('Split sealed', await owner.seal(vault, JSON.parse(cards[0]).r));
+    add('Split sealed', await owner.seal(vault, session.plan.root));
     setup.current = null;
-    setLive({ id: vault, people: heirs.map((wallet, i) => ({ wallet, card: cards[i] })) });
+    setLive(session.plan.vault);
   }
-  async function review(i: number) {
+  const activeId = selectionId.current;
+  async function review(i: number, unlocked?: string) {
     blocked(null);
     select(i);
     check(null);
     if (live) {
       const p = live.people[i];
+      if (live.protectedCards && !unlocked) return;
       status('Proving this share on your device…');
-      p.proof ??= await proveCard(p.card, p.wallet.address);
+      p.proof = await proveCard(unlocked ?? p.card, p.wallet.address);
       for (let pass = 0; pass < 9; pass++) {
         status('Checking the sealed plan and payout…');
         const quote = await inspect(p.proof, p.wallet.address);
         if (quote.spent) {
+          delete p.proof;
           blocked(i);
           select(null);
           return;
@@ -125,6 +159,7 @@ function Demo() {
         else queue(null);
         throw e;
       }
+      delete p.proof;
       add(names[i] + ' received ' + result.amount + ' XLM', result.hash);
     }
     pay((prev) => prev.map((v, index) => index === i || v));
@@ -162,7 +197,9 @@ function Demo() {
     : selected !== null
       ? 'The card proves one share. The signature ties it to this recipient. The payout and address become public when paid.'
       : ready
-        ? 'Switch roles. Each heir can collect their own share without the owner’s recovery phrase. Anyone with a copy can use the card.'
+        ? live?.protectedCards
+          ? 'Give each person their private card and share the unlock details separately. Switch roles to try opening an envelope.'
+          : 'Switch roles. Each heir can collect their own share without the owner’s recovery phrase. Anyone with a copy can use the card.'
         : 'Imagine leaving your children two envelopes. Could they each collect their share without calling you? Try both sides of the handoff.';
   return (
     <Shell
@@ -237,6 +274,7 @@ function Demo() {
                   <button className="primary" onClick={startPractice}>
                     Try the 90-second simulation →
                   </button>
+                  <ProtectionSetup value={settings} onChange={setSettings} portable />
                   <button className="secondary" onClick={() => run(start)}>
                     Run on Stellar Testnet ↗
                   </button>
@@ -263,6 +301,9 @@ function Demo() {
               <Split first={first} paid={paid} />
               {selected === null ? (
                 <>
+                  {live?.protectedCards && (
+                    <Delivery bundle={{ cards: live.protectedCards, backup: '' }} labels={names} />
+                  )}
                   {names.map((n, i) => (
                     <div className="choice" key={n}>
                       <button onClick={() => run(() => review(i))} disabled={!!busy}>
@@ -309,6 +350,17 @@ function Demo() {
                     >
                       {simulation ? 'Simulate' : 'Claim'} {amount} XLM →
                     </button>
+                  ) : live?.protectedCards ? (
+                    !busy && (
+                      <Unlock
+                        key={selected}
+                        text={live.people[selected].card}
+                        onOpen={(plain) => {
+                          if (selectionId.current === activeId)
+                            return run(() => review(selected, plain));
+                        }}
+                      />
+                    )
                   ) : (
                     !busy && (
                       <button className="primary" onClick={() => run(() => review(selected))}>
@@ -320,6 +372,8 @@ function Demo() {
                     className="link"
                     disabled={!!busy || pending !== null}
                     onClick={() => {
+                      selectionId.current++;
+                      if (live) delete live.people[selected].proof;
                       select(null);
                       check(null);
                       fail('');
@@ -345,8 +399,9 @@ function Demo() {
                   <summary>Vault {short(live.id)}</summary>
                   <code className="address">{live.id}</code>
                   <p className="fine">
-                    Only save a test card if you plan to try independent recovery. A copy can
-                    collect it.
+                    {live.protectedCards
+                      ? 'Save the encrypted card and keep the unlock details separate.'
+                      : 'Only save a test card if you plan to try independent recovery. A copy can collect it.'}
                   </p>
                 </details>
               )}

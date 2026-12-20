@@ -37,3 +37,7 @@ See [device checks](../../../docs/DEVICE-TESTS.md). Use node scripts/device-tria
 ## Standalone Testnet tools
 
 See the [portable verification guide](features/portable.md) for the single-file modes. These tools must work from file URLs without the local signer or hosted assets.
+
+## Protected handoff
+
+[Protected cards and storage](features/protection.md) covers file encryption, credentials, wrong-file rejection, backup rehearsal, replacement and Testnet storage estimates. Never put unlock codes, key files or owner passphrases in a report or screenshot.

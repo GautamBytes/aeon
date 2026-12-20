@@ -1,5 +1,7 @@
 # Collect a Testnet share without the website
 
+For protected cards, see [the unlock and key file guide](PROTECTION.md) before starting.
+
 ## Browser recovery kit
 
 1. Save the trusted `recover.html` in advance. From this checkout, use Node 24, `pnpm install --frozen-lockfile` and `pnpm portable`. The output lives in `apps/web/public/portable/`. Check its SHA-256 against the build output. Use only synthetic Testnet credentials.
@@ -8,7 +10,7 @@
 4. **Check on Stellar** verifies the registry and current plan, reads the timer and spent flag, and simulates the claim when eligible. The browser sends the recipient, share, proof and recipient-bound signature to the Testnet RPC. It keeps the seed and private path local. A signed claim can be relayed to the chosen destination. A temporary address needs Friendbot funding. Wait for expiry and refresh if necessary.
 5. Confirm the exact recipient and amount before choosing Claim. An ephemeral signer covers the transaction fee using free test XLM. Save the public receipt. Temporary account keys are discarded when the tab closes. If confirmation is delayed, check the transaction by hash. Avoid creating another payment until you know the outcome.
 
-The original server and owner can be offline. Settlement still requires network access, available Stellar Testnet contracts, a funded destination and working fee funding. Archived contracts may need restoration. A Testnet reset can erase the state. A copied card can be used by someone else. Protect card files and delete unneeded test copies.
+The original server and owner can be offline. Settlement still requires network access, available Stellar Testnet contracts, a funded destination and working fee funding. Archived contracts may need restoration. A Testnet reset can erase the state. A copied plain card can be used by someone else. Protect card files and delete unneeded test copies.
 
 ## Command line
 

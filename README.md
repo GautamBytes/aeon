@@ -4,7 +4,7 @@
 
 What would someone need to collect their share if you stopped checking in? AEON lets an owner deposit test XLM and issue a private card to each heir. A second browser can read one card, check the sealed plan and receive that share after inactivity. The owner never gives the heir their account secret.
 
-**Testnet prototype only.** Use fictional labels. A copied card can be used by someone else. Inactivity does not establish death. This does not create a legal will. By default the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Varial with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
+**Testnet prototype only.** Use fictional labels. A copied plain card can be used by someone else. Protected exports require a separate unlock code. Inactivity does not establish death. This does not create a legal will. By default the local server holds a temporary wallet in memory. Signing access expires after two hours or on server shutdown. To sign externally choose Connect Varial with a funded Stellar Testnet account. Run a single local instance. Never expose the signer to the internet.
 
 [Competitive field](docs/stellar-field.md) · [Market landscape](docs/market-landscape.md) · [Commercial plan](docs/commercial-plan.md) · [Pilot calculator](docs/pilot.html) · [Engineering review](docs/engineering-review.md)
 
@@ -12,9 +12,13 @@ What would someone need to collect their share if you stopped checking in? AEON 
 
 [Field notebook](apps/web/public/field-kit.html) · [Two-pair study plan](docs/PILOT.md) · [Problem evidence](docs/problem-evidence.md). Use the notebook only for coded notes. The /study timer is practice only.
 
+## Protect a card or backup
+
+Use [the protected handoff guide](docs/PROTECTION.md) for encrypted QR and JSON exports, separate unlock codes, optional key files, owner backup rehearsal and credential replacement. Check the owner dashboard or run `pnpm storage:status` to inspect storage lifetimes. The earlier public film shows plain cards.
+
 ## Try the standalone handoff
 
-After the frozen install, run `pnpm portable` and open `apps/web/public/portable/try.html` directly. This file contains the app, fonts, proof code and circuit. Choose a simulated 90-second tour or create three disposable wallets in the browser and transact on Stellar Testnet. The guided example uses 10 test XLM and a 10-second interval. Actual time depends on the network. Keep the tab open. Each saved JSON card is a private bearer credential. Anyone with a copy can attempt the claim.
+After the frozen install, run `pnpm portable` and open `apps/web/public/portable/try.html` directly. This file contains the app, fonts, proof code and circuit. Choose a simulated 90-second tour or create three disposable wallets in the browser and transact on Stellar Testnet. The guided example uses 10 test XLM and a 10-second interval. Actual time depends on the network. Keep the tab open. A plain card is a private bearer credential. For a protected handoff, select Protect these cards before starting the live trial.
 
 No Next.js service is needed for this version. The browser connects to Stellar for free test funding, transaction preparation, submission and confirmation. The two roles share one browser for this demonstration. The separate-profile flow below exercises the full owner controls.
 
@@ -128,7 +132,7 @@ pnpm verify
 `pnpm verify` runs the following checks. The final check needs the deployed Testnet state. Use `pnpm verify:local` to omit that RPC check.
 1. `pnpm contracts:build` — Compiles the test fixture and all 5 optimized `wasm32v1-none` Soroban contracts
 2. `pnpm contracts:test` — **68 Rust unit & adversarial tests** (Groth16, CAP-85/86/87, Blend yield unwind, VK curve checks, timelock-bypass & yield-detach guards)
-3. `pnpm sdk:test` — TypeScript strict typecheck + **12 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
+3. `pnpm sdk:test` — TypeScript strict typecheck + **16 SDK tests** (`ML-DSA-65`, `BN254` Groth16, `secp256r1`, compact QR expansion, canonical XDR claim message)
 4. `pnpm web:build` — Next.js 15 typecheck and production build
 5. `pnpm verify:testnet` — Live read-only RPC verification against all 5 deployed Stellar Protocol 30 Testnet contracts (including yield pool `position_balance == 0`, registry V2 track hash parity, and live `Groth16Verifier::verify` BN254 pairing check)
 

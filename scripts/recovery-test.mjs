@@ -9,6 +9,9 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 const requireWeb = createRequire(resolve('apps/web/package.json'));
 const qr = requireWeb('qrcode');
+import { protectCards, unlockCard } from '../packages/sdk/src/protection.ts';
+const locked = process.argv.includes('--protected');
+const unlocks = new Map();
 const live = process.argv.includes('--live');
 const files = resolve('apps/web/public/portable');
 const out = resolve(process.env.AEON_EVIDENCE ?? 'output/verification');
@@ -54,6 +57,10 @@ async function handoff() {
     await p.goto('http://127.0.0.1:' + server.address().port + '/try.html');
     await download(p, /Save the recovery kit/, 'kit.html');
     await p.getByRole('slider').press('ArrowLeft');
+    if (locked) {
+      await p.getByLabel('Protect these cards').check();
+      await p.getByLabel(/Also require/).check();
+    }
     await click(p, /Run on Stellar/);
     await p
       .getByRole('link', { name: /Save Alex/ })
@@ -63,6 +70,26 @@ async function handoff() {
     if (await p.getByRole('alert').count()) throw Error(await p.getByRole('alert').innerText());
     await download(p, /Save Alex/, 'first.json');
     await download(p, /Save Sam/, 'second.json');
+    if (locked) {
+      for (const [n, name] of [
+        [1, 'first.json'],
+        [2, 'second.json'],
+      ]) {
+        await btn(p, new RegExp('Show code ' + n)).click();
+        const code = await p.locator('.aeon-lock code').innerText();
+        await btn(p, new RegExp('Hide code ' + n)).click();
+        const [download] = await Promise.all([
+          p.waitForEvent('download'),
+          btn(p, new RegExp('Save key ' + n)).click(),
+        ]);
+        const keyFile = await readFile(await download.path(), 'utf8');
+        const text = await readFile(join(scratch, name), 'utf8');
+        assert.ok(!text.includes(code) && !text.includes(JSON.parse(keyFile).key));
+        unlocks.set(name, { code, keyFile });
+      }
+      assert.notEqual(unlocks.get('first.json').code, unlocks.get('second.json').code);
+      console.log('Two individually protected cards downloaded.');
+    }
     console.log('Cards saved. Split 55/45.');
   } finally {
     await b.close();
@@ -111,9 +138,12 @@ async function exercise(engine, file, expected, spent = false) {
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (engine === chromium && width === 390 && !spent) await capture(p, 'recovery-phone');
     }
-    const text = await readFile(join(scratch, file), 'utf8'),
-      card = JSON.parse(text);
+    const text = await readFile(join(scratch, file), 'utf8');
+    const credentials = unlocks.get(file);
+    const plain = locked ? await unlockCard(text, credentials.code, credentials.keyFile) : text;
+    const card = JSON.parse(plain);
     secrets = [card.s, card.c];
+    if (locked) secrets.push(credentials.code, JSON.parse(credentials.keyFile).key);
     const asJSON = (buffer) => ({
       name: 'card.json',
       mimeType: 'application/json',
@@ -137,10 +167,22 @@ async function exercise(engine, file, expected, spent = false) {
     }
     const image = await qr.toBuffer(text, { width: 1060, margin: 5 });
     const useImage = file === 'second.json' || !live;
-    await load(
-      p,
-      useImage ? { name: 'photo.png', mimeType: 'image/png', buffer: image } : asJSON(text),
-    );
+    const material = useImage
+      ? { name: 'photo.png', mimeType: 'image/png', buffer: image }
+      : asJSON(text);
+    if (locked) {
+      await p.getByLabel('Private card').setInputFiles(material);
+      await p.getByLabel('Unlock code').waitFor({ timeout: 15000 });
+      await p.getByLabel('Unlock code').fill('invalid');
+      assert.ok(await btn(p, /Unlock card/).isDisabled());
+      await p.getByLabel('Matching key file').setInputFiles(asJSON(credentials.keyFile));
+      await btn(p, /Unlock card/).click();
+      await p.getByText(/Could not unlock/).waitFor({ timeout: 5000 });
+      await p.getByLabel('Unlock code').fill(credentials.code);
+      await btn(p, /Unlock card/).click();
+      await p.getByLabel('Unlock code').waitFor({ state: 'detached', timeout: 8000 });
+      console.log('Wrong code blocked. Correct key and code opened locally.');
+    } else await load(p, material);
     await click(p, /Verify offline/);
     await btn(p, /Check on Stellar/)
       .or(p.getByRole('alert'))
@@ -232,7 +274,13 @@ try {
     const plan = await generateBeneficiaryPlan([{ label: 'test', shareBps: 10000 }]);
     const { contracts } = JSON.parse(await readFile('deployments/testnet-latest.json', 'utf8'));
     const stub = { ...compactQrPayloadFromSeal(plan.seals[0]), vault: contracts.aeonVault };
-    await writeFile(join(scratch, 'stub.json'), JSON.stringify(stub));
+    let text = JSON.stringify(stub);
+    if (locked) {
+      const [protectedCard] = await protectCards([text], true);
+      unlocks.set('stub.json', protectedCard);
+      text = protectedCard.text;
+    }
+    await writeFile(join(scratch, 'stub.json'), text);
     await writeFile(join(scratch, 'kit.html'), await readFile(join(files, 'recover.html')));
     await terminateProver();
     for (const engine of process.argv.includes('--chromium')

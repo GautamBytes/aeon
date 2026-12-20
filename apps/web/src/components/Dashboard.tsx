@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react';
 import { preview } from '@/lib/money';
 import type { Card } from '@/lib/cards';
 import s from './Estate.module.css';
+import h from './Storage.module.css';
+import {
+  storageHealth,
+  storageLabels,
+  type StorageSnapshot,
+  type StorageKey,
+} from '../lib/storage';
 
 export type Status = {
   root: string;
@@ -18,6 +25,7 @@ export type Status = {
   guardianDelay: number;
   holdSecs: number;
   seconds: number;
+  storage?: StorageSnapshot | null;
   ttlLedgers: number | null;
   legacy: boolean;
 };
@@ -25,6 +33,79 @@ const when = (n: number) => new Date(n * 1000).toLocaleString();
 const stamp = (n: number) =>
   new Date(n * 1000).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
 const colors = ['#6650ef', '#f26e60', '#228568', '#e99d20', '#b03873'];
+
+function StorageHealth({ status }: { status: Status }) {
+  const storage = status.storage ?? null;
+  const health = storageHealth(storage, status.claimedBps ? 0 : status.remaining);
+  const heading = {
+    boundary: 'Storage at its last ledger',
+    early: 'Storage may expire before unlock',
+    soon: 'At most one day of storage left',
+    unknown: 'Storage check incomplete',
+    current: 'Storage active at last refresh',
+  }[health.warning];
+  return (
+    <section
+      className={h.health}
+      data-warning={health.warning !== 'current'}
+      aria-label="Storage health"
+    >
+      <strong>{heading}</strong>
+      {health.first && (
+        <span>
+          Earliest known limit · {storageLabels[health.first]} · {health.ledgers?.toLocaleString()}{' '}
+          ledgers
+          {health.seconds !== null && (
+            <>
+              {' '}
+              (about{' '}
+              {health.seconds >= 86400
+                ? (health.seconds / 86400).toFixed(1) + ' days'
+                : Math.ceil(health.seconds / 3600) + ' hours'}
+              )
+            </>
+          )}
+        </span>
+      )}
+      {health.incomplete && (
+        <span>
+          Missing entries can mean an unavailable read or archived data. Refresh the vault before
+          relying on this estimate.
+        </span>
+      )}
+      {health.warning !== 'current' && !status.legacy && (
+        <span>
+          Use the renewal controls below to renew active entries, then refresh. Code can require
+          separate maintenance.
+        </span>
+      )}
+      {storage && (
+        <details>
+          <summary>Check all five entries</summary>
+          <dl>
+            {(Object.keys(storageLabels) as StorageKey[]).map((key) => (
+              <div key={key}>
+                <dt>{storageLabels[key]}</dt>
+                <dd>
+                  {storage.until[key] === null
+                    ? 'Unknown'
+                    : 'Live through ledger ' + storage.until[key].toLocaleString()}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <span>
+            Checked at ledger {storage.ledger.toLocaleString()}.{' '}
+            {storage.secondsPerLedger
+              ? 'Estimated at ' + storage.secondsPerLedger.toFixed(2) + ' seconds per ledger.'
+              : 'Ledger speed unavailable.'}{' '}
+            Ledger times vary. No automatic renewal. A Testnet reset can erase the vault.
+          </span>
+        </details>
+      )}
+    </section>
+  );
+}
 
 export function Dashboard({
   status,
@@ -108,12 +189,16 @@ export function Dashboard({
           </span>
         </div>
       </div>
-      {status.remainingSnapshot !== undefined && status.claimedBps === 10000 && status.balance !== '0' && (
-        <div className={s.split}>
-          <p>All shares have been paid. Only the owner can recover the extra transfer.</p>
-          <button onClick={() => execute('surplus', 'Recover surplus')}>Return {status.balance} XLM to owner</button>
-        </div>
-      )}
+      {status.remainingSnapshot !== undefined &&
+        status.claimedBps === 10000 &&
+        status.balance !== '0' && (
+          <div className={s.split}>
+            <p>All shares have been paid. Only the owner can recover the extra transfer.</p>
+            <button onClick={() => execute('surplus', 'Recover surplus')}>
+              Return {status.balance} XLM to owner
+            </button>
+          </div>
+        )}
       {cards && (
         <div className={s.split}>
           {cards.map((c, i) => (
@@ -136,8 +221,8 @@ export function Dashboard({
               XLM when rounded down.{' '}
               {status.remainingSnapshot === undefined
                 ? 'Earlier vault rules give late transfers to the final heir.'
-                : 'Late transfers stay separate for the owner after settlement.'}
-              {' '}Use the deposit flow only.
+                : 'Late transfers stay separate for the owner after settlement.'}{' '}
+              Use the deposit flow only.
             </p>
           )}
         </div>
@@ -150,6 +235,7 @@ export function Dashboard({
         <dt>Vault storage</dt>
         <dd>{status.ttlLedgers === null ? 'Unavailable' : status.ttlLedgers + ' ledgers left'}</dd>
       </dl>
+      <StorageHealth status={status} />
       {!status.claimedBps && alarm > now && (
         <a
           download="aeon-check-in.ics"

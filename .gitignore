@@ -34,3 +34,7 @@ aeon-practice-timer*.json
 
 AEON-TESTNET-ONLY.pdf
 /apps/web/public/portable/
+aeon-unlock-key-*.json
+aeon-locked-*.json
+AEON-Alex*.json
+AEON-Sam*.json

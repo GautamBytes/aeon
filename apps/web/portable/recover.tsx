@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { StrKey } from '@stellar/stellar-sdk/base';
 import { Buffer } from 'buffer';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
+import { Unlock, isProtected } from '../src/components/Protection';
 import { readCard } from '../src/lib/cards';
 import { proveCard } from './proof';
 import { wallet, inspect, type Claim } from './chain';
@@ -49,6 +50,9 @@ async function load(file: File) {
 
 function Recovery() {
   const [payer] = useState(wallet);
+  const [lockedCard, setLockedCard] = useState('');
+  const generation = useRef(0);
+  const revision = generation.current;
   const [card, setCard] = useState('');
   const [custom, useCustom] = useState(false);
   const [address, setAddress] = useState('');
@@ -76,6 +80,8 @@ function Recovery() {
     }
   }
   function reset() {
+    generation.current++;
+    if (lockedCard) setCard('');
     setProof(undefined);
     setQuote(undefined);
     fail('');
@@ -83,7 +89,12 @@ function Recovery() {
   async function choose(file: File) {
     setCard('');
     reset();
+    setLockedCard('');
     const text = await load(file);
+    if (isProtected(text)) {
+      setLockedCard(text);
+      return;
+    }
     readCard(text);
     setCard(text);
   }
@@ -92,6 +103,7 @@ function Recovery() {
       throw Error('Enter a valid public G address. Never enter a wallet secret.');
     try {
       setProof(await proveCard(card, recipient));
+      if (lockedCard) setCard('');
     } catch {
       throw Error(
         'Local check failed. Use an unmodified individual AEON card in a current browser.',
@@ -109,6 +121,7 @@ function Recovery() {
     try {
       await payer.fund();
       const result = await payer.claim(proof, recipient, quote.amount);
+      setLockedCard('');
       setPaid(result);
       setPending(false);
       setCard('');
@@ -222,7 +235,9 @@ function Recovery() {
             <>
               <h2>Find your envelope</h2>
               <label className="drop">
-                {card ? '✓ Card loaded · Choose another' : 'Choose a JSON card or QR photo'}
+                {card || lockedCard
+                  ? '✓ Card loaded · Choose another'
+                  : 'Choose a JSON card or QR photo'}
                 <input
                   type="file"
                   aria-label="Private card"
@@ -274,6 +289,24 @@ function Recovery() {
                   />
                 )}
               </fieldset>
+              {lockedCard && !card && (
+                <Unlock
+                  key={revision}
+                  text={lockedCard}
+                  disabled={!!busy}
+                  onOpen={(plain) => {
+                    if (generation.current !== revision) return;
+                    readCard(plain);
+                    setCard(plain);
+                    fail('');
+                  }}
+                />
+              )}
+              {lockedCard && card && (
+                <button className="link" disabled={!!busy} onClick={reset}>
+                  Lock card again
+                </button>
+              )}
               <button
                 className="primary"
                 disabled={!!busy || !card}
@@ -282,8 +315,9 @@ function Recovery() {
                 Verify offline →
               </button>
               <p className="fine">
-                No wallet phrase needed. Keep the card private. Anyone with a copy can attempt to
-                collect it.
+                {lockedCard
+                  ? 'Keep your unlock details apart from the encrypted card.'
+                  : 'No wallet phrase needed. Keep the card private. Anyone with a plain copy can attempt to collect it.'}
               </p>
             </>
           ) : (

@@ -2,6 +2,20 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser';
+import {
+  ProtectionSetup,
+  Unlock,
+  Delivery,
+  RestoreBackup,
+  checkSettings,
+  plainSettings,
+  protectPlan,
+  isProtected,
+  isBackup,
+  needsKeyFile,
+  type Settings,
+  type Bundle,
+} from './Protection';
 import type { Card } from '@/lib/cards';
 import s from './Estate.module.css';
 
@@ -16,7 +30,33 @@ type Claim = Awaited<ReturnType<typeof import('@/lib/cards').prepareClaim>>;
 type Review = { proof: Claim; recipient: string; state: Status };
 type Receipt = { name: string; hash: string };
 type View = 'welcome' | 'owner' | 'heir' | 'guardian';
-type Plan = { root: string; cards: Card[] };
+type Plan = { root: string; cards: Card[]; bundle?: Bundle };
+async function prepareExports(data: Plan, bundle?: Bundle): Promise<Plan> {
+  if (!bundle) return data;
+  if (bundle.cards.length !== data.cards.length || !isBackup(bundle.backup))
+    throw Error('Incomplete protected backup.');
+  const QRCode = (await import('qrcode')).default;
+  const cards = await Promise.all(
+    data.cards.map(async ({ label, shareBps }, i) => {
+      const qr = bundle.cards[i].text;
+      if (!isProtected(qr)) throw Error('Invalid protected card.');
+      const svg = await QRCode.toString(qr, { type: 'svg', margin: 4, errorCorrectionLevel: 'M' });
+      return { label, shareBps, qr, svg };
+    }),
+  );
+  return { root: data.root, cards, bundle };
+}
+function BackupLink({ plan }: { plan: Plan }) {
+  const text = plan.bundle ? plan.bundle.backup : JSON.stringify(plan.cards.map((c) => c.qr));
+  return (
+    <a
+      download={plan.bundle ? 'aeon-private-backup-protected.json' : 'aeon-private-backup.json'}
+      href={'data:application/json;charset=utf-8,' + encodeURIComponent(text)}
+    >
+      Save private backup
+    </a>
+  );
+}
 type Result = { hash: string; payout: string };
 const short = (v: string) => v.slice(0, 7) + '…' + v.slice(-6);
 const txUrl = (hash: string) => 'https://horizon-testnet.stellar.org/transactions/' + hash;
@@ -58,7 +98,8 @@ async function loadCard(file: File) {
   if (file.size > 25_000_000) throw Error('Choose a photo under 25 MB or the original JSON card.');
   const { prepareZXingModule, readBarcodes } = await import('zxing-wasm/reader');
   prepareZXingModule({ overrides: { locateFile: () => '/api/reader' } });
-  const scan = (input: File | ImageData) => readBarcodes(input, { formats: ['QRCode'], tryHarder: true });
+  const scan = (input: File | ImageData) =>
+    readBarcodes(input, { formats: ['QRCode'], tryHarder: true });
   let codes = await scan(file);
   if (!codes.length) {
     const bitmap = await createImageBitmap(file);
@@ -97,6 +138,15 @@ export function Estate() {
     { label: 'Alice', percent: '60' },
     { label: 'Bob', percent: '40' },
   ]);
+  const [settings, setSettings] = useState<Settings>(plainSettings);
+  const [backupText, setBackupText] = useState('');
+  const [opened, setOpened] = useState(false);
+  const revision = useRef(0);
+  function resetProtection() {
+    revision.current++;
+    setBackupText('');
+    setSettings(plainSettings);
+  }
   const [plan, setPlan] = useState<Plan>();
   const [sealed, setSealed] = useState(false);
   const [state, setState] = useState<Status>();
@@ -131,6 +181,10 @@ export function Estate() {
   function move(to: View) {
     if (!lock.current) {
       setError('');
+      if (to !== view) {
+        resetProtection();
+        if (view === 'heir') changeQr('');
+      }
       go(to);
       window.scrollTo(0, 0);
     }
@@ -173,6 +227,7 @@ export function Estate() {
       throw Error(
         'Use the original owner wallet or live local session. A public ID cannot restore expired disposable keys.',
       );
+    resetProtection();
     setAccount(data.owner);
     remember(selected);
     setHistory(receiptsFor(selected));
@@ -189,6 +244,7 @@ export function Estate() {
   async function changeWallet() {
     if (external) disconnectVarial();
     else await connectVarial();
+    resetProtection();
     setExternal(!!varialAddress());
     setAccount(varialAddress());
     setVault('');
@@ -211,12 +267,23 @@ export function Estate() {
     });
   }
   async function restore(file: File) {
-    if (!state?.root || file.size > 80000) throw Error('Use a private backup from this vault.');
+    resetProtection();
+    if (!state?.root || file.size > 262144) throw Error('Use a private backup from this vault.');
+    const text = await file.text();
+    if (isBackup(text)) {
+      setBackupText(text);
+      return;
+    }
+    await verifyBackup(text);
+  }
+  async function verifyBackup(text: string, bundle?: Bundle) {
+    if (!state?.root) throw Error('Use a private backup from this vault.');
     const { restoreCards } = await import('@/lib/cards');
-    const data = await restoreCards(await file.text(), vault, state.root, account);
+    const data = await prepareExports(await restoreCards(text, vault, state.root, account), bundle);
     const updated = await request<Status>('status', { vault });
     setState(updated);
     if (updated.root !== data.root) throw Error('The plan has changed. Select the latest backup.');
+    resetProtection();
     setPlan(data);
     setHeirs(data.cards.map((c) => ({ label: c.label, percent: String(c.shareBps / 100) })));
   }
@@ -255,8 +322,15 @@ export function Estate() {
     await refresh();
   }
   async function generate() {
+    checkSettings(settings);
     const { makeCards } = await import('@/lib/cards');
-    setPlan(await makeCards(shares, vault));
+    const original = await makeCards(shares, vault);
+    const bundle = await protectPlan(
+      original.cards.map((c) => c.qr),
+      settings,
+    );
+    setPlan(await prepareExports(original, bundle));
+    setSettings({ ...plainSettings, enabled: settings.enabled, twoPart: settings.twoPart });
   }
   async function seal() {
     if (!plan) return;
@@ -304,7 +378,9 @@ export function Estate() {
     record('Check-in', hash);
     await refresh();
   }
-  function changeQr(value: string) {
+  function changeQr(value: string, unlocked = false) {
+    revision.current++;
+    setOpened(unlocked);
     setReview(undefined);
     setPaid(undefined);
     setError('');
@@ -359,6 +435,7 @@ export function Estate() {
       throw Error('Amount updated. Review the new payout before claiming.');
     }
     const result = await request<Result>('claim', { ...proof, recipient });
+    setOpened(false);
     setPaid(result);
     setQr('');
   }
@@ -400,6 +477,7 @@ export function Estate() {
     changeQr('');
     void run('Reading your card', async () => changeQr(await loadCard(file)));
   }
+  const currentRevision = revision.current;
   const activity = (
     <>
       {busy && (
@@ -410,8 +488,12 @@ export function Estate() {
       {error && (
         <p role="alert" className={s.error}>
           {error}
-          {error.match(/\b[a-f0-9]{64}\b/)?.map(hash =>
-            <a key={hash} href={txUrl(hash)} target="_blank" rel="noreferrer"> Check this transaction on Testnet ↗</a>)}
+          {error.match(/\b[a-f0-9]{64}\b/)?.map((hash) => (
+            <a key={hash} href={txUrl(hash)} target="_blank" rel="noreferrer">
+              {' '}
+              Check this transaction on Testnet ↗
+            </a>
+          ))}
         </p>
       )}
     </>
@@ -481,7 +563,9 @@ export function Estate() {
                   I have a card
                 </button>
               </div>
-              <a className={s.quick} href="/portable/try.html" target="_blank" rel="noreferrer">Try the 90-second rehearsal ↗</a>
+              <a className={s.quick} href="/portable/try.html" target="_blank" rel="noreferrer">
+                Try the 90-second rehearsal ↗
+              </a>
               {activity}
             </div>
             <Courier />
@@ -491,7 +575,7 @@ export function Estate() {
               ['Set your shares', 'Choose who receives what. Keep names off the public ledger.'],
               [
                 'Give each heir a card',
-                'Print one private QR per person. Anyone with a copy can claim it.',
+                'Print one card per person. Add a separate code for protection.',
               ],
               [
                 'Check in to reset the clock',
@@ -719,6 +803,7 @@ export function Estate() {
                             <button
                               className={s.light}
                               onClick={() => {
+                                resetProtection();
                                 setReplacing(false);
                                 setSealed(true);
                                 setPlan(previous);
@@ -739,8 +824,7 @@ export function Estate() {
                       )}
                       <h2>Who gets a share?</h2>
                       <p>
-                        Use fictional names. The split must add up to 100%. Each card is a bearer
-                        credential. Keep it private.
+                        Use fictional names. The split must add up to 100%. Keep each card private.
                       </p>
                       <div
                         className={s.chart}
@@ -823,12 +907,15 @@ export function Estate() {
                         </p>
                       )}
                       {!plan ? (
-                        <button
-                          disabled={!valid}
-                          onClick={() => run('Creating private cards', generate)}
-                        >
-                          Prepare cards
-                        </button>
+                        <>
+                          <ProtectionSetup value={settings} onChange={setSettings} />
+                          <button
+                            disabled={!valid}
+                            onClick={() => run('Creating private cards', generate)}
+                          >
+                            Prepare cards
+                          </button>
+                        </>
                       ) : (
                         <>
                           <p>
@@ -843,22 +930,21 @@ export function Estate() {
                               </p>
                             ))}
                           <p>
-                            The first claim fixes the payout balance. Do not send tokens
-                            directly to this address after payouts start. Save the private backup
-                            before sealing if you need to restore printable cards. Anyone holding
-                            this file controls every share.
+                            The first claim fixes the payout balance. Do not send tokens directly to
+                            this address after payouts start. Save your backup before sealing to
+                            reprint cards later.{' '}
+                            {plan.bundle
+                              ? 'Keep the backup passphrase safe and deliver each unlock code separately.'
+                              : 'Anyone holding this file controls every share.'}
                           </p>
                           <p>
-                            <a
-                              download="aeon-private-backup.json"
-                              href={
-                                'data:application/json;charset=utf-8,' +
-                                encodeURIComponent(JSON.stringify(plan.cards.map((c) => c.qr)))
-                              }
-                            >
-                              Save private backup
-                            </a>
+                            <BackupLink plan={plan} />
                           </p>
+                          <Delivery
+                            key={plan.root}
+                            bundle={plan.bundle}
+                            labels={plan.cards.map((c) => c.label)}
+                          />
                           <button onClick={() => run('Sealing your allocation', seal)}>
                             {replacing ? 'Replace all cards' : 'Seal on Testnet'}
                           </button>
@@ -922,6 +1008,14 @@ export function Estate() {
                           <button
                             className={s.light}
                             onClick={() => {
+                              resetProtection();
+                              if (plan?.bundle) {
+                                setSettings({
+                                  ...plainSettings,
+                                  enabled: true,
+                                  twoPart: plan.bundle.cards.some((c) => needsKeyFile(c.text)),
+                                });
+                              }
                               setPrevious(plan);
                               setPlan(undefined);
                               setSealed(false);
@@ -938,19 +1032,16 @@ export function Estate() {
                           <p>
                             Give each heir only their own card. Store any private backup separately.
                           </p>
+                          <Delivery
+                            key={plan.root}
+                            bundle={plan.bundle}
+                            labels={plan.cards.map((c) => c.label)}
+                          />
                           <div className={s.actions}>
                             <button onClick={() => window.print()} className={s.light}>
                               Print private cards
                             </button>
-                            <a
-                              download="aeon-private-backup.json"
-                              href={
-                                'data:application/json;charset=utf-8,' +
-                                encodeURIComponent(JSON.stringify(plan.cards.map((c) => c.qr)))
-                              }
-                            >
-                              Save private backup
-                            </a>
+                            <BackupLink plan={plan} />
                           </div>
                         </>
                       ) : (
@@ -973,6 +1064,18 @@ export function Estate() {
                                 }}
                               />
                             </label>
+                            {backupText && (
+                              <RestoreBackup
+                                key={backupText}
+                                text={backupText}
+                                onOpen={(original, bundle) => {
+                                  if (currentRevision !== revision.current) return;
+                                  return run('Verifying the backup', () =>
+                                    verifyBackup(JSON.stringify(original), bundle),
+                                  );
+                                }}
+                              />
+                            )}
                           </>
                         )
                       )}
@@ -981,23 +1084,37 @@ export function Estate() {
                 </fieldset>
                 {activity}
                 {sealed && plan && state && state.root === plan.root && (
-                  <div className={s.cards}>
+                  <div className={s.cards} data-protected={!!plan.bundle}>
                     {plan.cards.map((c: Card, i) => (
                       <section key={i}>
                         <small>AEON · Testnet only</small>
                         <h3>
-                          {c.label} · {formatShare(c.shareBps)}
+                          {plan.bundle
+                            ? 'Protected card ' + (i + 1)
+                            : c.label + ' · ' + formatShare(c.shareBps)}
                         </h3>
                         <img
                           src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.svg)}
-                          alt={'Private QR for ' + c.label}
+                          alt={
+                            'Private QR for ' +
+                            (plan.bundle ? 'protected card ' + (i + 1) : c.label)
+                          }
                           width="230"
                           height="230"
                         />
-                        <p>Open AEON → Claim a share. Protect this card like cash.</p>
-                        <code>{vault}</code>
+                        <p>
+                          Open AEON → Claim a share.{' '}
+                          {plan.bundle
+                            ? 'Use the separate unlock code and any required key file.'
+                            : 'Protect this card like cash.'}
+                        </p>
+                        {!plan.bundle && <code>{vault}</code>}
                         <a
-                          download={'aeon-card-' + (i + 1) + '.json'}
+                          download={
+                            (plan.bundle ? 'aeon-card-protected-' : 'aeon-card-') +
+                            (i + 1) +
+                            '.json'
+                          }
                           href={'data:application/json;charset=utf-8,' + encodeURIComponent(c.qr)}
                         >
                           Save card {i + 1}
@@ -1051,8 +1168,8 @@ export function Estate() {
                       <small>Private recovery</small>
                       <h2>Read your card</h2>
                       <p>
-                        Choose a JSON card or a photo of one QR (up to 25 MB). Use only AEON Testnet cards. The
-                        local prover receives your proof inputs.
+                        Choose a JSON card or a photo of one QR (up to 25 MB). Use only AEON Testnet
+                        cards. The local prover receives your proof inputs.
                       </p>
                       <label
                         className={s.drop}
@@ -1083,19 +1200,37 @@ export function Estate() {
                           }}
                         />
                       </label>
-                      <label>
-                        Or paste card JSON
-                        <textarea
-                          placeholder="Paste your private card here"
-                          rows={2}
-                          value={qr}
-                          spellCheck={false}
-                          autoComplete="off"
-                          onChange={(e) => changeQr(e.target.value)}
+                      {opened ? (
+                        <p role="status">
+                          Card unlocked on this device.{' '}
+                          <button className={s.light} onClick={() => changeQr('')}>
+                            Clear card
+                          </button>
+                        </p>
+                      ) : (
+                        <label>
+                          Or paste card JSON
+                          <textarea
+                            placeholder="Paste your private card here"
+                            rows={2}
+                            value={qr}
+                            spellCheck={false}
+                            autoComplete="off"
+                            onChange={(e) => changeQr(e.target.value)}
+                          />
+                        </label>
+                      )}
+                      {isProtected(qr) && (
+                        <Unlock
+                          key={qr}
+                          text={qr}
+                          onOpen={(plain) => {
+                            if (currentRevision === revision.current) changeQr(plain, true);
+                          }}
                         />
-                      </label>
+                      )}
                       <button
-                        disabled={!qr.trim()}
+                        disabled={!qr.trim() || isProtected(qr)}
                         onClick={() => run('Checking your share against the live vault', check)}
                       >
                         Check card

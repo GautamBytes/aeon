@@ -30,6 +30,7 @@ jobs:
       - run: pnpm verify:browser
       - run: node scripts/portable-test.mjs --chromium
       - run: node scripts/recovery-test.mjs --chromium
+      - run: node scripts/recovery-test.mjs --chromium --protected
       - name: Verify Testnet RPC and unsigned wallet setup
         run: pnpm verify:testnet && pnpm verify:wallet
       - uses: actions/upload-artifact@v4

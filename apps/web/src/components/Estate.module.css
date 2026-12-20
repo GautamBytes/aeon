@@ -1368,3 +1368,15 @@
   }
 }
 .hero .quick{display:inline-block;margin-top:18px;color:#402397;font-weight:750;text-underline-offset:4px}.hero .quick:hover{color:#85204e}
+.grid .cards[data-protected='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.grid .cards[data-protected='true'] img {
+  max-width: 460px;
+}
+@media print {
+  .grid .cards[data-protected='true'] img {
+    width: 95mm;
+    max-width: 100%;
+  }
+}
